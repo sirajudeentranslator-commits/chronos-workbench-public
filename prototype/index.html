@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172033">
+<title>CHRONOS — Phase 4 Feasibility Prototype</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#5c667a;--line:#d9dfeb;--paper:#f5f7fb;--panel:#fff;--accent:#284d86;--ok:#176b43;--bad:#a32626}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#172033;color:#fff;padding:22px 16px}header .inner,main{max-width:860px;margin:auto}h1{font-size:1.35rem;margin:0 0 4px}header p{margin:0;color:#d6deec;font-size:.94rem}
+main{padding:16px;display:grid;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+h2{font-size:1.08rem;margin:0 0 10px}.muted{color:var(--muted);font-size:.92rem}
+.warning{border-left:4px solid #b7791f;background:#fff8e8;padding:12px;border-radius:6px;font-size:.92rem}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}button,.file-button{border:0;border-radius:8px;padding:11px 14px;background:var(--accent);color:white;font:inherit;font-weight:600;cursor:pointer}
+button.secondary{background:#e8edf6;color:var(--ink)}button:disabled{opacity:.55;cursor:wait}
+input[type=file]{display:block;width:100%;margin:8px 0 12px}
+label{font-weight:600;display:block;margin:8px 0 4px}
+#status{white-space:pre-wrap;border-radius:8px;padding:12px;background:#eef2f8;min-height:48px;font-size:.93rem}
+#status.ok{background:#e8f5ed;color:var(--ok)}#status.error{background:#fff0f0;color:var(--bad)}
+.item{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.item:first-child{border-top:0}
+.item strong{display:block}.hash{font: .78rem ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+footer{max-width:860px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font-size:.82rem}
+@media(min-width:650px){main{padding:22px 16px}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<header><div class="inner"><h1>CHRONOS — Feasibility Prototype</h1><p>Phase 4 · Local evidence integrity experiment</p></div></header>
+<main>
+<section class="warning"><strong>Experimental and unencrypted.</strong> Use synthetic, non-sensitive test files only. Data is stored in this browser's local IndexedDB. Do not use confidential evidence. This prototype is not production-ready and does not provide tamper-proof storage.</section>
+<section class="panel">
+<h2>1. Add test evidence</h2>
+<p class="muted">Create a harmless synthetic sample or select a small local file. The original bytes are retained in IndexedDB and included in a downloadable export.</p>
+<label for="evidenceFile">Choose a test file</label><input id="evidenceFile" type="file">
+<div class="actions"><button id="storeBtn">Store selected file</button><button id="sampleBtn" class="secondary">Create synthetic sample</button></div>
+</section>
+<section class="panel">
+<h2>2. Integrity checks</h2>
+<p class="muted">Checks each stored file's SHA-256 digest and recomputes the ordered event hash chain.</p>
+<div class="actions"><button id="verifyBtn">Verify local evidence</button><button id="exportBtn" class="secondary">Export evidence package</button></div>
+</section>
+<section class="panel">
+<h2>3. Verify an exported package</h2>
+<p class="muted">Select a JSON package exported by this prototype. Validation is performed locally; the package is not imported into the database.</p>
+<label for="packageFile">Evidence package (.json)</label><input id="packageFile" type="file" accept=".json,application/json">
+<button id="packageVerifyBtn">Verify exported package</button>
+</section>
+<section class="panel">
+<h2>4. Local evidence register</h2>
+<p class="muted">The register shows metadata and hashes only. Original file bytes remain in IndexedDB until browser storage is cleared.</p>
+<div id="register" class="muted">Loading local register…</div>
+</section>
+<section class="panel">
+<h2>Activity</h2><div id="status" role="status" aria-live="polite">Initialising local database…</div>
+</section>
+</main>
+<footer>CHRONOS Phase 4 · No network requests · No analytics · No external libraries · SHA-256 via Web Crypto API</footer>
+<script>
+"use strict";
+const DB_NAME = "chronos-phase4-feasibility";
+const DB_VERSION = 1;
+const ZERO_HASH = "0".repeat(64);
+const $ = id => document.getElementById(id);
+let db = null;
+function report(message, kind="") { const el=$("status"); el.textContent=message; el.className=kind; }
+function requestResult(request) { return new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("Database request failed"));}); }
+function transactionDone(tx) { return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error("Transaction failed"));tx.onabort=()=>reject(tx.error||new Error("Transaction aborted"));}); }
+function openDatabase() {
+ return new Promise((resolve,reject)=>{
+  if(!("indexedDB" in window)){reject(new Error("IndexedDB is not available in this browser context."));return;}
+  const req=indexedDB.open(DB_NAME,DB_VERSION);
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("evidence"))d.createObjectStore("evidence",{keyPath:"id"});if(!d.objectStoreNames.contains("events"))d.createObjectStore("events",{keyPath:"seq",autoIncrement:true});};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("Could not open IndexedDB."));
+ });
+}
+async function sha256(buffer) {
+ if(!crypto?.subtle) throw new Error("Web Crypto SHA-256 is unavailable. Use a secure browser context.");
+ const digest=await crypto.subtle.digest("SHA-256",buffer);
+ return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function toBase64(buffer) {
+ const bytes=new Uint8Array(buffer);let binary="";const chunk=0x8000;
+ for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+chunk,bytes.length)));
+ return btoa(binary);
+}
+function fromBase64(value) {
+ const binary=atob(value);const bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return bytes.buffer;
+}
+function eventPayload(e) {
+ // Provisional fixed-field serialisation; not a cross-platform canonical JSON standard.
+ return JSON.stringify([e.seq,e.id,e.fileName,e.mediaType,e.size,e.capturedAt,e.evidenceSha256,e.previousHash]);
+}
+async function eventHash(e) { return sha256(new TextEncoder().encode(eventPayload(e))); }
+async function getAll(storeName) {
+ const tx=db.transaction(storeName,"readonly");const done=transactionDone(tx);
+ const values=await requestResult(tx.objectStore(storeName).getAll());await done;return values;
+}
+async function addEvidence(file) {
+ if(file.size>20*1024*1024) throw new Error("Prototype limit is 20 MiB per file. Choose a smaller synthetic test file.");
+ const bytes=await file.arrayBuffer();
+ const evidenceSha256=await sha256(bytes);
+ const existing=await getAll("events");
+ existing.sort((a,b)=>a.seq-b.seq);
+ const last=existing.at(-1);
+ const seq=last?last.seq+1:1;
+ const id=crypto.randomUUID?crypto.randomUUID():"evidence-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+ const capturedAt=new Date().toISOString();
+ const entry={id,fileName:file.name||"unnamed-test-file",mediaType:file.type||"application/octet-stream",size:file.size,capturedAt,evidenceSha256,bytes};
+ const event={seq,id:entry.id,fileName:entry.fileName,mediaType:entry.mediaType,size:entry.size,capturedAt,evidenceSha256,previousHash:last?last.eventSha256:ZERO_HASH};
+ event.eventSha256=await eventHash(event);
+ const tx=db.transaction(["evidence","events"],"readwrite");const done=transactionDone(tx);
+ tx.objectStore("evidence").add(entry);tx.objectStore("events").add(event);
+ await done;
+}
+async function verifyRecords(entries,events) {
+ const failures=[];const byId=new Map(entries.map(e=>[e.id,e]));
+ events.sort((a,b)=>a.seq-b.seq);
+ let previous=ZERO_HASH;
+ if(events.length!==entries.length)failures.push("Evidence/event count mismatch.");
+ for(let i=0;i<events.length;i++){
+  const ev=events[i];
+  if(ev.seq!==i+1)failures.push("Unexpected sequence number at position "+(i+1)+".");
+  if(ev.previousHash!==previous)failures.push("Previous-hash mismatch at sequence "+ev.seq+".");
+  const calculatedEventHash=await eventHash(ev);
+  if(calculatedEventHash!==ev.eventSha256)failures.push("Event hash mismatch at sequence "+ev.seq+".");
+  previous=ev.eventSha256;
+  const entry=byId.get(ev.id);
+  if(!entry){failures.push("Missing evidence bytes for event "+ev.seq+".");continue;}
+  if(entry.size!==ev.size||entry.fileName!==ev.fileName||entry.evidenceSha256!==ev.evidenceSha256)failures.push("Metadata mismatch for "+ev.id+".");
+  const actual=await sha256(entry.bytes);
+  if(actual!==ev.evidenceSha256)failures.push("Evidence SHA-256 mismatch for "+ev.fileName+".");
+  byId.delete(ev.id);
+ }
+ if(byId.size)failures.push("Unlinked evidence item(s) found.");
+ return {ok:failures.length===0,failures};
+}
+async function verifyLocal() {
+ const entries=await getAll("evidence");const events=await getAll("events");
+ return verifyRecords(entries,events);
+}
+async function refreshRegister() {
+ const entries=await getAll("evidence");const events=await getAll("events");
+ if(!entries.length){$("register").textContent="No evidence stored yet.";return;}
+ const eventById=new Map(events.map(e=>[e.id,e]));
+ $("register").innerHTML="";
+ entries.sort((a,b)=>a.capturedAt.localeCompare(b.capturedAt));
+ for(const e of entries){
+  const ev=eventById.get(e.id);const row=document.createElement("div");row.className="item";
+  const strong=document.createElement("strong");strong.textContent=e.fileName;
+  const meta=document.createElement("div");meta.className="muted";meta.textContent=(e.size+" bytes · "+e.mediaType+" · "+(ev?"Sequence "+ev.seq:"No sequence event"));
+  const hash=document.createElement("div");hash.className="hash";hash.textContent="SHA-256: "+e.evidenceSha256;
+  row.append(strong,meta,hash);$("register").append(row);
+ }
+}
+async function makePackage() {
+ const entries=await getAll("evidence");const events=await getAll("events");
+ const checked=await verifyRecords(entries,events);
+ if(!checked.ok)throw new Error("Export stopped: local verification failed. "+checked.failures.join(" "));
+ const packaged=entries.map(e=>({id:e.id,fileName:e.fileName,mediaType:e.mediaType,size:e.size,capturedAt:e.capturedAt,evidenceSha256:e.evidenceSha256,bytesBase64:toBase64(e.bytes)}));
+ return {format:"CHRONOS-EVIDENCE-PACKAGE",formatVersion:1,hashAlgorithm:"SHA-256",canonicalisation:"prototype-fixed-field-json-v1",generatedAt:new Date().toISOString(),entries:packaged,events};
+}
+async function verifyPackage(pkg) {
+ if(!pkg||pkg.format!=="CHRONOS-EVIDENCE-PACKAGE"||pkg.formatVersion!==1||!Array.isArray(pkg.entries)||!Array.isArray(pkg.events))throw new Error("Unsupported or malformed evidence package.");
+ const entries=pkg.entries.map(e=>({...e,bytes:fromBase64(e.bytesBase64)}));
+ return verifyRecords(entries,pkg.events);
+}
+async function downloadPackage() {
+ const pkg=await makePackage();const blob=new Blob([JSON.stringify(pkg,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="chronos-evidence-package-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function initialise() {
+ try{db=await openDatabase();await refreshRegister();report("Local IndexedDB is ready. Use synthetic test evidence only.","ok");}
+ catch(err){report("Initialisation failed: "+err.message,"error");}
+}
+$("storeBtn").addEventListener("click",async()=>{
+ try{const file=$("evidenceFile").files[0];if(!file)throw new Error("Choose a test file first.");$("storeBtn").disabled=true;await addEvidence(file);await refreshRegister();report("Stored "+file.name+" and appended its SHA-256 event.","ok");}
+ catch(err){report("Store failed: "+err.message,"error");}finally{$("storeBtn").disabled=false;}
+});
+$("sampleBtn").addEventListener("click",async()=>{
+ try{$("sampleBtn").disabled=true;const sample=new Blob(["CHRONOS synthetic feasibility sample\nNot real evidence.\n"],{type:"text/plain"});const file=new File([sample],"chronos-synthetic-sample.txt",{type:"text/plain",lastModified:0});await addEvidence(file);await refreshRegister();report("Synthetic sample stored successfully.","ok");}
+ catch(err){report("Sample creation failed: "+err.message,"error");}finally{$("sampleBtn").disabled=false;}
+});
+$("verifyBtn").addEventListener("click",async()=>{
+ try{const r=await verifyLocal();report(r.ok?"PASS — all local evidence bytes, metadata links, and event hashes verified.\nNote: this does not detect a coordinated rewrite of the database and chain.":"FAIL — "+r.failures.join("\n"),r.ok?"ok":"error");}
+ catch(err){report("Verification error: "+err.message,"error");}
+});
+$("exportBtn").addEventListener("click",async()=>{
+ try{if(!(await getAll("evidence")).length)throw new Error("There is no evidence to export.");await downloadPackage();report("Verified JSON evidence package generated. Keep it in a safe test location; it is unencrypted.","ok");}
+ catch(err){report("Export failed: "+err.message,"error");}
+});
+$("packageVerifyBtn").addEventListener("click",async()=>{
+ try{const file=$("packageFile").files[0];if(!file)throw new Error("Select an exported JSON package first.");const pkg=JSON.parse(await file.text());const r=await verifyPackage(pkg);report(r.ok?"PASS — exported package evidence bytes and event chain verified.":"FAIL — "+r.failures.join("\n"),r.ok?"ok":"error");}
+ catch(err){report("Package validation failed: "+err.message,"error");}
+});
+initialise();
+</script>
+</body>
+</html>

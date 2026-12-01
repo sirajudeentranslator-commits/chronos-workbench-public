@@ -18,7 +18,7 @@ This log records decisions supplied or approved by the Project Director. Proposa
 ### D-003 — Feasibility prototype
 **Date:** 1 December 2026  
 **Decision:** Approve a limited feasibility prototype in principle.  
-**Boundary:** This does not authorise implementation. A separate explicit authorisation is required before coding or testing.
+**Boundary at approval:** This was an approval in principle only. Implementation authorisation was subsequently granted under D-006.
 
 ### D-004 — Three investigation levels
 **Date:** 1 December 2026  
@@ -29,6 +29,13 @@ This log records decisions supplied or approved by the Project Director. Proposa
 **Date:** 1 December 2026  
 **Decision:** Android-first, zero spending, no paid APIs/subscriptions/hosting/unexpected billing. The Project Director retains final authority.  
 **Boundary:** No coding, deployment, publication, or spending without separate explicit authorisation.
+
+### D-006 — Phase 4 implementation authorisation
+**Date:** 1 December 2026  
+**Decision:** The Project Director explicitly authorised limited Phase 4 feasibility prototype implementation under the existing CHRONOS constraints.  
+**Scope:** Local, Android-first feasibility work; no spending, paid APIs, external hosting, deployment, or confidential evidence exposure.  
+**Current execution:** Initial prototype source committed to the separate branch `phase-4-feasibility-prototype`. Runtime/device tests remain pending.  
+**Boundary:** This does not authorise full application development, production use, public release, or deployment.
 
 ## Unresolved technical matters
 

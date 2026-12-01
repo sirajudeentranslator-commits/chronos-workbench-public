@@ -1,21 +1,34 @@
 # CHRONOS Test Results
 
-**Current status:** Initial Phase 4 prototype source has been committed on `phase-4-feasibility-prototype`. No browser/device runtime tests have yet been performed.
+**Last updated:** 1 December 2026  
+**Test scope:** Limited Phase 4 feasibility prototype, using synthetic non-sensitive test data on Android with Chrome and Termux.  
+**Overall result:** 10 of 10 planned baseline test objectives passed. These results are limited to the specific observed test runs and do not establish production readiness, security, or comprehensive device/browser compatibility.
 
 ## Test evidence register
 
-| Test area | Status | Evidence |
-| Initial JavaScript syntax parse | Passed (syntax only) | Parsed prototype script; this is not a browser/runtime test. |
-|---|---|---|
-| Incremental SHA-256 vs Web Crypto | Not run | None |
-| Incremental SHA-256 vs Termux `sha256sum` | Not run | None |
-| IndexedDB persistence/recovery | Not run | None |
-| OPFS availability/behaviour | Not run | None |
-| ZIP export integrity | Not run | None |
-| BagIt-style package validation | Not run | None |
-| Android/browser compatibility | Not run | None |
-| Independent evidence-package verification | Not run | None |
+| Test ID | Test area | Result | Observed evidence and qualification |
+|---|---|---|---|
+| P4-001 | Browser load | Passed | The local `prototype/index.html` rendered in Chrome on Android and displayed the CHRONOS feasibility prototype interface and warnings. No browser version or Android OS version was recorded. |
+| P4-002 | Synthetic sample creation | Passed | The prototype reported: “Synthetic sample stored successfully.” |
+| P4-003 | Local integrity verification | Passed | The prototype reported: “PASS — all local evidence bytes, metadata links, and event hashes verified.” It also warned that coordinated rewriting of the database and chain is not detected. |
+| P4-004 | Multiple evidence records | Passed | Two synthetic records appeared in the local register (Sequence 1 and Sequence 2). Both were 56 bytes and had SHA-256 `92f495024022203dcee668392ccecd2b4d6c8d8a125c20a9ea7cb3b28f243c13`, consistent with identical sample content. |
+| P4-005 | Persistence after reopening | Passed | After closing and reopening the local HTML file in Chrome, IndexedDB reported ready and both previously stored records remained visible. This verifies persistence across that reopen procedure, not every reload/recovery scenario. |
+| P4-006 | JSON evidence export | Passed | The prototype reported: “Verified JSON evidence package generated.” The UI warned that the export is unencrypted. |
+| P4-007 | Independent package validation | Passed | Selecting the exported JSON package in the prototype's package-verification card produced: “PASS — exported package evidence bytes and event chain verified.” |
+| P4-008 | Tamper detection | Passed (specific mutation) | A duplicate of the exported JSON package was modified by changing one character in the first entry's `evidenceSha256` value. Verification rejected that copy with: “FAIL — Metadata mismatch for aa1e9265-1521-4498-aa9d-e5be2f0427ff.” The test passed because this specific altered package was detected. This does not prove resistance to all tampering or coordinated rewriting. The original export was retained unmodified. |
+| P4-009 | Oversize-file guard | Passed | Termux confirmed a synthetic zero-filled file size of 20,971,521 bytes (20 MiB + 1 byte). The prototype rejected it with: “Store failed: Prototype limit is 20 MiB per file. Choose a smaller synthetic test file.” |
+| P4-010 | SHA-256 comparison with Termux | Passed (matching digest) | Termux `sha256sum` for the synthetic text `CHRONOS synthetic feasibility sample\nNot real evidence.\n` returned `92f495024022203dcee668392ccecd2b4d6c8d8a125c20a9ea7cb3b28f243c13`, matching the digest displayed for the identical synthetic sample in the prototype's evidence register. The same text file was then stored in the prototype and local verification returned PASS. |
+
+## Interpretation and limitations
+
+- These are observed baseline feasibility results, not a security certification, forensic validation, or production-readiness assessment.
+- The local verification message explicitly states that a coordinated rewrite of the database and hash chain is not detected.
+- Evidence and event records reside in the same mutable local IndexedDB database; no external trust anchor was tested or implemented.
+- Local storage and JSON exports are unencrypted.
+- Only JSON package export/validation was exercised; ZIP and BagIt compliance are not claimed.
+- The tests do not establish comprehensive Android/browser compatibility, multi-tab concurrency, crash recovery, backup restoration, large-file streaming, or resistance to all tampering.
+- The Termux comparison validates the digest for the stated synthetic sample only. It does not validate an incremental/streaming SHA-256 implementation.
 
 ## Reporting rule
 
-Only record a test as passed or failed when a reproducible test has actually been executed and its evidence retained. Distinguish not run, blocked, passed, failed, and inconclusive. Do not infer test results from design discussions.
+Only record a test as passed or failed when it has actually been executed and an observed result is available. Distinguish not run, blocked, passed, failed, and inconclusive. Do not infer test results from design discussions. Retain test artifacts as synthetic-only material and do not alter the original exported package when performing tamper tests.

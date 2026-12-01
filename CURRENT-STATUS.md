@@ -9,7 +9,7 @@
 | 1 | Research and feasibility assessment | Complete |
 | 2 | Technical Specification v0.2 | Approved |
 | 3 | Separate repository and documentation foundation | In progress |
-| 4 | Limited technical feasibility prototype | Approved in principle; implementation not authorised |
+| 4 | Limited technical feasibility prototype | Implementation authorised; initial source committed on prototype branch; runtime validation pending |
 | 5 | Application foundation | Not started |
 | 6 | Evidence integrity and storage | Not started |
 | 7 | Fact extraction and analytical workflows | Not started |
@@ -30,7 +30,7 @@
 - Separate GitHub organisation/repository; keep `DiasporaBridge-Global/CHRONOS` untouched.
 - Android-first and zero spending.
 - Accept unencrypted local storage/exports for the MVP with prominent warnings.
-- Limited feasibility prototype approved in principle, but implementation requires separate explicit authorisation.
+- Limited Phase 4 prototype implementation explicitly authorised; initial source is isolated on `phase-4-feasibility-prototype`.
 - Investigation across individual interactions, evidence cases, and longitudinal intelligence.
 
 ## Technical questions to validate
@@ -47,7 +47,7 @@
 
 ## Not yet done
 
-No prototype implementation or prototype tests have been performed. No application foundation, evidence store, extraction workflow, reporting system, or release candidate exists yet.
+An initial Phase 4 prototype source slice has been committed on `phase-4-feasibility-prototype`. JavaScript syntax parsing passed. Browser/device runtime tests have not yet been performed. No full application foundation, extraction workflow, reporting system, or release candidate exists.
 
 ## Documentation review
 
@@ -55,4 +55,4 @@ The initial repository foundation is present and verified: eight core Markdown d
 
 ## Immediate next step
 
-When the Project Director chooses to provide the exact source, add Technical Specification v0.2 to `docs/specifications/` and verify it against the Director's copy. No prototype implementation or tests may begin without separate explicit authorisation.
+Continue Phase 4 by running the documented synthetic-data browser tests and recording actual results. Incremental SHA-256 and Termux cross-check remain outstanding. Separately, when the Director chooses to provide the exact source, add Technical Specification v0.2 to `docs/specifications/` and verify it against the Director's copy.

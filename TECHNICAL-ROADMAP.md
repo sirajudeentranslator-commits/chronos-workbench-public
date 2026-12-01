@@ -1,13 +1,13 @@
 # CHRONOS Technical Roadmap
 
-This roadmap records the approved phase sequence and current technical direction. It is not implementation authorisation.
+This roadmap records the approved phase sequence, current status, and technical direction. Recommendations in the limitations review are proposals, not implementation authorisation.
 
 ## Phase sequence
 
 1. Research and feasibility assessment — complete.
-2. Technical Specification v0.2 — approved.
+2. Technical Specification v0.2 — approved; exact source document still needs to be added and verified.
 3. Separate repository/documentation foundation — in progress.
-4. Limited technical feasibility prototype — approved in principle; implementation not authorised.
+4. Limited technical feasibility prototype — initial slice implemented; P4-001–P4-010 baseline tests passed in the observed Android/Chrome and Termux run; technical limitations review completed. Further corrections or tests require a separately defined scope and approval.
 5. Application foundation — not started.
 6. Evidence integrity and storage — not started.
 7. Fact extraction and analytical workflows — not started.
@@ -21,7 +21,7 @@ This roadmap records the approved phase sequence and current technical direction
 Support analysis at three levels: individual interaction, evidence case (central unit), and longitudinal intelligence across cases.
 
 ### Local storage
-IndexedDB is the preferred initial baseline for feasibility evaluation. OPFS is experimental and should not be assumed available or suitable without device/browser testing.
+IndexedDB is the preferred initial local-storage baseline for feasibility evaluation. OPFS is experimental and should not be assumed available or suitable without device/browser testing. The current prototype's IndexedDB data is unencrypted and can be lost through browser/profile cleanup or storage eviction.
 
 ### Evidence integrity
 Evaluate:
@@ -31,15 +31,26 @@ Evaluate:
 - Independent verification during export and restoration.
 - Recording algorithm identifiers and verification outcomes.
 - External trust anchors to detect coordinated rewriting of both data and an internally stored chain.
+- Strict package schema and manifest/header binding.
+- Formal, versioned canonicalisation with cross-implementation test vectors.
+- Atomic append semantics and concurrency control.
 
 A hash chain stored only in the same mutable database does not independently prove that the database has not been rewritten.
 
 ### Export and recovery
-Validate ZIP and any proposed BagIt-style packaging independently before claiming standards compliance. Evaluate staged IndexedDB recovery. Preserve historical identifiers and record recovery activity.
+The current prototype exports JSON only. Validate ZIP and any proposed BagIt-style packaging independently before claiming standards compliance. Evaluate aggregate package limits, memory behaviour, staged IndexedDB recovery, backup/restore, and interrupted export handling. Preserve historical identifiers and record recovery activity.
 
 ### Device validation
-Measure actual behaviour on the target Android/browser environment; do not assume compatibility based on desktop results.
+Measure actual behaviour on target Android/browser environments; do not assume compatibility based on a single run. Test memory pressure, quota limits, storage eviction, and recovery.
 
-## Preconditions
+## Phase 4 review reference
 
-No prototype code or tests may begin until the Project Director separately authorises implementation. No spending, paid services, external hosting, or paid APIs.
+See `PROTOTYPE-LIMITATIONS-REVIEW.md` for the static source review, priority-ranked findings, test gaps, and proposed order of work. The review did not change prototype code and does not authorise further implementation.
+
+## Preconditions and governance
+
+- Phase 4 limited feasibility implementation was explicitly authorised by the Director and the initial slice has been tested.
+- Any additional prototype correction or test programme must have a defined scope and explicit Director approval.
+- No Phase 5 work, deployment, publication, spending, paid services, external hosting, or confidential evidence use without separate explicit authorisation.
+- Keep the original `DiasporaBridge-Global/CHRONOS` repository untouched.
+- Synthetic, non-sensitive test material only for the current prototype.

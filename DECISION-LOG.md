@@ -28,21 +28,26 @@ This log records decisions supplied or approved by the Project Director. Proposa
 ### D-005 — Operating constraints
 **Date:** 1 December 2026  
 **Decision:** Android-first, zero spending, no paid APIs/subscriptions/hosting/unexpected billing. The Project Director retains final authority.  
-**Boundary:** No coding, deployment, publication, or spending without separate explicit authorisation.
+**Boundary:** No coding beyond the explicitly authorised limited Phase 4 work, deployment, publication, or spending without separate explicit authorisation.
 
 ### D-006 — Phase 4 implementation authorisation
 **Date:** 1 December 2026  
 **Decision:** The Project Director explicitly authorised limited Phase 4 feasibility prototype implementation under the existing CHRONOS constraints.  
 **Scope:** Local, Android-first feasibility work; no spending, paid APIs, external hosting, deployment, or confidential evidence exposure.  
-**Current execution:** Initial prototype source committed to the separate branch `phase-4-feasibility-prototype`. Runtime/device tests remain pending.  
-**Boundary:** This does not authorise full application development, production use, public release, or deployment.
+**Current execution:** Initial prototype source is isolated on `phase-4-feasibility-prototype`. P4-001–P4-010 baseline tests passed in the observed Android/Chrome and Termux run. A static technical limitations review has been completed and documented in `PROTOTYPE-LIMITATIONS-REVIEW.md`.  
+**Boundary:** The limitations review is analysis/documentation only; it does not authorise implementing its recommendations, full application development, production use, public release, or deployment.
 
 ## Unresolved technical matters
 
-- Metadata canonicalisation.
-- External trust-anchor design and lifecycle.
-- Independent validation of BagIt/ZIP export claims.
-- Browser/device compatibility measurements.
-- Detailed staged-recovery procedure.
+The following remain open and are documented in `PROTOTYPE-LIMITATIONS-REVIEW.md`:
 
-These remain open until tested and/or explicitly decided.
+- Independent trust-anchor design and lifecycle.
+- Strict package schema and package-manifest/header integrity.
+- Formal, versioned cross-platform canonicalisation.
+- Atomic append and concurrency handling.
+- Aggregate package limits and streaming/memory strategy.
+- Backup, restore, staged recovery, and storage-loss handling.
+- Provenance, trusted time, and chain-of-custody requirements.
+- Browser/device compatibility and security testing.
+
+These remain proposals or unresolved questions until tested and/or explicitly decided by the Director.

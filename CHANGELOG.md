@@ -25,5 +25,11 @@ All notable repository changes are recorded here.
 - Confirmed detection of one deliberately altered metadata digest in a duplicate export; the original export remained unmodified.
 - Confirmed rejection of a 20 MiB + 1 byte synthetic file by the prototype's 20 MiB per-file guard.
 - Cross-checked the stated synthetic sample SHA-256 digest with Termux `sha256sum`; the digest matched the prototype's displayed digest.
-- Updated current status and implementation log to distinguish observed baseline results from untested capabilities and remaining limitations.
-- No deployment, public release, spending, paid services, or confidential evidence use.
+
+## 2026-12-01 — Phase 4 technical limitations review
+
+- Added `PROTOTYPE-LIMITATIONS-REVIEW.md` with source-based findings and priority-ranked recommendations.
+- Identified the missing independent trust anchor, append concurrency race, whole-buffer memory and aggregate-export risks, incomplete package-envelope validation, provisional canonicalisation, and storage lifecycle gaps.
+- Updated the roadmap, decision log, prototype README, and test plan to reflect observed results and current limitations.
+- No prototype source code was changed by the review.
+- No Phase 5 work, deployment, publication, spending, paid services, or confidential evidence use was authorised.

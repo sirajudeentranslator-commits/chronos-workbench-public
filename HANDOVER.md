@@ -31,8 +31,12 @@ IndexedDB preferred as initial baseline; OPFS experimental; validate incremental
 ## Safety and confidentiality
 Do not expose unpublished specimens, SPEC-005 (the public specimen archive is closed at SPEC-004), private correspondence, confidential notes, credentials, tokens, or private research to external AI systems. Do not place secrets or sensitive source evidence in the repository.
 
+## Documentation foundation review
+The initial repository foundation is now present and verified: eight core Markdown documents and seven directory placeholder files (15 files total). The core documents were reviewed for consistency. Governing decisions, confidentiality boundaries, phase status, and the prohibition on unauthorised implementation are aligned. Reserved directories remain intentionally empty.
+
+Phase 3 remains in progress only in the sense that the exact approved Technical Specification v0.2 source has not yet been added and verified. The source must be supplied from the Director's retained copy; it must not be reconstructed from summaries.
+
 ## Immediate next steps
-1. Finish and verify repository foundation documentation.
-2. Preserve exact Technical Specification v0.2 as the authoritative approved specification when the Director chooses to add its source file.
-3. Obtain separate explicit authorisation before any prototype coding or tests.
-4. Update status and decision records as work is completed; never mark planned work complete without evidence.
+1. When the Director chooses to provide the exact Technical Specification v0.2 source, add it under `docs/specifications/` and verify it against the retained original.
+2. Obtain separate explicit authorisation before any prototype coding or tests.
+3. Update status and decision records as work is completed; never mark planned work complete without evidence.

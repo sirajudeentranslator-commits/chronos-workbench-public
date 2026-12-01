@@ -19,13 +19,13 @@ The planned analytical scope covers:
 
 ## Project status
 
-Research and feasibility assessment (Phase 1) and Technical Specification v0.2 (Phase 2) are complete and approved. The separate GitHub repository foundation (Phase 3) is being established. A limited feasibility prototype is approved in principle, but implementation has not been separately authorised.
+Research and feasibility assessment (Phase 1) and Technical Specification v0.2 (Phase 2) are complete and approved. The separate GitHub repository foundation (Phase 3) is being established. Limited Phase 4 feasibility prototype implementation has been authorised. Initial source is isolated on `phase-4-feasibility-prototype`; browser/device validation remains pending.
 
 See [CURRENT-STATUS.md](CURRENT-STATUS.md), [PROJECT-MASTER.md](PROJECT-MASTER.md), and [TECHNICAL-ROADMAP.md](TECHNICAL-ROADMAP.md).
 
 ## Authority and operating constraints
 
-The human Project Director retains final decision-making authority. Android-first; zero spending; no paid APIs, subscriptions, hosting, or unexpected billing. No coding, deployment, publication, or spending without separate explicit authorisation.
+The human Project Director retains final decision-making authority. Android-first; zero spending; no paid APIs, subscriptions, hosting, or unexpected billing. No deployment, publication, or spending without separate explicit authorisation. Phase 4 prototype coding is authorised only within the scope recorded in `DECISION-LOG.md`.
 
 The original `DiasporaBridge-Global/CHRONOS` repository is separate and must remain untouched by work in this repository.
 

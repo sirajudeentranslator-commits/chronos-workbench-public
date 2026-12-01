@@ -49,6 +49,10 @@
 
 No prototype implementation or prototype tests have been performed. No application foundation, evidence store, extraction workflow, reporting system, or release candidate exists yet.
 
-## Immediate repository task
+## Documentation review
 
-Complete and verify the documentation foundation without reconstructing Technical Specification v0.2 or beginning implementation.
+The initial repository foundation is present and verified: eight core Markdown documents and seven directory placeholder files (15 files total). The documentation baseline review found the governing decisions and implementation boundaries consistent across the core documents. Phase 3 remains in progress because the exact approved Technical Specification v0.2 source has not yet been added and verified. Do not reconstruct it from summaries.
+
+## Immediate next step
+
+When the Project Director chooses to provide the exact source, add Technical Specification v0.2 to `docs/specifications/` and verify it against the Director's copy. No prototype implementation or tests may begin without separate explicit authorisation.

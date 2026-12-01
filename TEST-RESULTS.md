@@ -1,10 +1,11 @@
 # CHRONOS Test Results
 
-**Current status:** No feasibility-prototype implementation or prototype tests have been performed.
+**Current status:** Initial Phase 4 prototype source has been committed on `phase-4-feasibility-prototype`. No browser/device runtime tests have yet been performed.
 
 ## Test evidence register
 
 | Test area | Status | Evidence |
+| Initial JavaScript syntax parse | Passed (syntax only) | Parsed prototype script; this is not a browser/runtime test. |
 |---|---|---|
 | Incremental SHA-256 vs Web Crypto | Not run | None |
 | Incremental SHA-256 vs Termux `sha256sum` | Not run | None |

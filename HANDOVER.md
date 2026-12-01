@@ -12,7 +12,7 @@ The human Project Director is the final decision-maker. Follow the project const
 - Phase 1 research/feasibility: complete.
 - Phase 2 Technical Specification v0.2: approved; exact source retained separately by the Director.
 - Phase 3 repository/documentation foundation: in progress.
-- Phase 4 limited feasibility prototype: approved in principle; implementation not authorised.
+- Phase 4 limited feasibility prototype: implementation explicitly authorised; initial source slice committed on `phase-4-feasibility-prototype`; runtime validation pending.
 - Phases 5–10: not started.
 
 ## Repositories
@@ -20,7 +20,7 @@ The human Project Director is the final decision-maker. Follow the project const
 - Original repository to leave untouched: https://github.com/DiasporaBridge-Global/CHRONOS
 
 ## Key decisions
-Separate ownership; accept unencrypted local MVP storage/exports with prominent warnings; prototype approved in principle but not implementation; Android-first; zero spending; no paid APIs/subscriptions/hosting; Director retains final authority.
+Separate ownership; accept unencrypted local MVP storage/exports with prominent warnings; prototype implementation explicitly authorised for limited Phase 4 work; Android-first; zero spending; no paid APIs/subscriptions/hosting; no deployment; Director retains final authority.
 
 ## Design direction
 Three investigation levels: individual interaction, evidence case (central unit), and longitudinal intelligence across cases.
@@ -36,7 +36,11 @@ The initial repository foundation is now present and verified: eight core Markdo
 
 Phase 3 remains in progress only in the sense that the exact approved Technical Specification v0.2 source has not yet been added and verified. The source must be supplied from the Director's retained copy; it must not be reconstructed from summaries.
 
+## Phase 4 execution state
+The initial local-browser prototype source is committed on `phase-4-feasibility-prototype`. It includes IndexedDB evidence storage, Web Crypto SHA-256, a provisional hash-linked event sequence, local verification, and JSON package export/validation. JavaScript syntax parsing passed; browser/device runtime testing remains pending. The code uses synthetic test data only and is not production-ready.
+
 ## Immediate next steps
-1. When the Director chooses to provide the exact Technical Specification v0.2 source, add it under `docs/specifications/` and verify it against the retained original.
-2. Obtain separate explicit authorisation before any prototype coding or tests.
-3. Update status and decision records as work is completed; never mark planned work complete without evidence.
+1. Run the documented synthetic-data browser tests and record actual outcomes.
+2. Compare file hashes with Termux `sha256sum`; implement and validate incremental SHA-256 separately.
+3. When the Director chooses to provide the exact Technical Specification v0.2 source, add it under `docs/specifications/` and verify it against the retained original.
+4. Keep deployment, publication, spending, and full application development outside this authorisation.

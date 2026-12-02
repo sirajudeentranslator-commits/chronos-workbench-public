@@ -22,7 +22,7 @@ All notable repository changes are recorded here.
 
 - Recorded observed PASS results for P4-001 through P4-010 in `TEST-RESULTS.md`.
 - Verified browser rendering, synthetic evidence creation, local integrity verification, multiple records, persistence after reopening, JSON export, and in-browser package validation.
-- Confirmed detection of one deliberately altered metadata digest in a duplicate export; the original export remained unmodified.
+- Confirmed detection after one character was changed in the first entry's `evidenceSha256` value in a duplicate exported JSON package; verification reported a metadata mismatch. The original export remained unmodified.
 - Confirmed rejection of a 20 MiB + 1 byte synthetic file by the prototype's 20 MiB per-file guard.
 - Cross-checked the stated synthetic sample SHA-256 digest with Termux `sha256sum`; the digest matched the prototype's displayed digest.
 

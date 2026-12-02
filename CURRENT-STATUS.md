@@ -1,6 +1,6 @@
 # CHRONOS Current Status
 
-**Last updated:** 1 December 2026
+**Last updated:** 2 December 2026
 
 ## Phase position
 
@@ -9,7 +9,7 @@
 | 1 | Research and feasibility assessment | Complete |
 | 2 | Technical Specification v0.2 | Approved |
 | 3 | Separate repository and documentation foundation | In progress; exact approved Technical Specification v0.2 source still needs to be added and verified |
-| 4 | Limited technical feasibility prototype | Initial prototype implemented; 10/10 baseline tests passed in the observed run; technical limitations review completed; further work awaits a separately approved scope |
+| 4 | Limited technical feasibility prototype | Initial prototype implemented; 10/10 baseline tests passed in the observed run; technical limitations review and correction architecture v0.1 completed; implementation remains unauthorised and awaits a separately approved scope |
 | 5 | Application foundation | Not started |
 | 6 | Evidence integrity and storage | Not started |
 | 7 | Fact extraction and analytical workflows | Not started |
@@ -73,6 +73,10 @@ The review was static analysis plus recorded test evidence, not a formal securit
 - No production security, privacy, recovery, or comprehensive compatibility review has been completed.
 - No deployment, public release, or publication is authorised.
 
+## Phase 4 correction architecture
+
+`PROTOTYPE-CORRECTION-ARCHITECTURE-v0.1.md` has been prepared and committed on `main` as a design proposal. It maps the limitations review into trust-anchor/checkpoint design, atomic append, canonicalisation, strict package manifests, bounded Android resource use, storage recovery, provenance, and test work packages. It includes acceptance criteria and open Director decisions. The document is design-only: no prototype source code was changed and no correction implementation or Phase 5 work is authorised.
+
 ## Immediate next step
 
-Review the priority findings and decide whether to authorise a narrowly scoped design/prototype correction plan. Keep the work private and synthetic-only. Do not begin Phase 5, deploy, publish, spend money, or use confidential evidence without separate explicit authorisation.
+Director review of the architecture's open decisions and, only if desired, a separate explicit implementation-scope decision. Until then keep the prototype private and synthetic-only. Do not begin Phase 5, deploy, publish, spend money, or use confidential evidence.

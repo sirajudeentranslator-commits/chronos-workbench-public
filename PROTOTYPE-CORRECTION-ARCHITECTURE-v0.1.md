@@ -235,7 +235,7 @@ Restore must not write imported records directly into the active store while val
 
 | ID | Topic | Current proposal | Director decision |
 |---|---|---|---|
-| ADR-P01 | Trust anchor | Independently retained checkpoint first; signing is a later option | Open |
+| ADR-P01 | Trust anchor | Independently retained checkpoint first; signing is a later option; any OpenTimestamps-type external timestamping option depends on the Bitcoin blockchain by design and remains optional/unapproved | Open |
 | ADR-P02 | Canonicalisation | Evaluate a documented canonical JSON profile such as RFC 8785/JCS against the data model | Open |
 | ADR-P03 | Append concurrency | Transactional head compare-and-swap; Web Locks only as optional coordination | Open |
 | ADR-P04 | Package format | Retain bounded JSON initially; assess binary/ZIP/BagIt separately | Open |
@@ -253,9 +253,9 @@ The following items are recorded as optional future considerations so they can b
 
 ### 12.1 Optional external timestamp anchoring
 
-An external timestamping mechanism, including an OpenTimestamps-compatible workflow, may be evaluated as an optional extension to WP-1. It could provide evidence that a particular checkpoint digest existed no later than the time represented by an external timestamp proof. It does not establish who created the checkpoint, whether the underlying evidence is true or complete, or whether the source is authentic.
+An external timestamping mechanism, including an OpenTimestamps-compatible workflow, may be evaluated as an optional extension to WP-1. An OpenTimestamps-type option depends on the Bitcoin blockchain by design: the timestamp proof is anchored to Bitcoin blockchain data. It could provide evidence that a particular checkpoint digest existed no later than the time represented by an external timestamp proof. It does not establish who created the checkpoint, whether the underlying evidence is true or complete, or whether the source is authentic.
 
-The initial design remains an independently retained manual checkpoint. No external calendar, network service, blockchain dependency, integration, or transaction is required by this document. Any future option must be reviewed for availability, proof verification, privacy, Android/Termux feasibility, operational dependencies, and total cost before separate approval. It must not introduce a paid dependency or weaken the zero-spending constraint.
+The initial design remains an independently retained manual checkpoint. No external calendar, network service, Bitcoin anchoring, blockchain integration, or transaction is required by this document. Any future option must be reviewed for availability, proof verification, privacy, Android/Termux feasibility, operational dependencies, and total cost before separate approval. It must not introduce a paid dependency or weaken the zero-spending constraint.
 
 ### 12.2 Language metadata and controlled language comparison
 

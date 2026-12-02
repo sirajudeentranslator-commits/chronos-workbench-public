@@ -1,6 +1,8 @@
 # CHRONOS Prototype Correction Architecture v0.1
 
-**Date:** 2 December 2026  
+**Initial repository commit:** 1 December 2026  
+**Last historical correction:** 2 December 2026  
+**Document version:** v0.1  
 **Status:** Design proposal for Director review — not an implementation specification  
 **Scope:** Corrective architecture for the private Phase 4 feasibility prototype, based on static review of prototype/index.html and observed synthetic-only P4-001–P4-010 results.  
 **Authority:** The Director approved preparation of this architecture document. This approval authorises design work and documentation only. It does not authorise code changes, Phase 5, deployment, publication, spending, or use of confidential/real evidence.
@@ -242,3 +244,65 @@ Restore must not write imported records directly into the active store while val
 | ADR-P07 | Provenance | Classify observed, asserted, externally corroborated, independently verified | Open |
 
 No item in this register is an approved project decision. The Decision Log remains the authoritative record of Director decisions.
+
+---
+
+## 12. Additional future design considerations (not approved requirements)
+
+The following items are recorded as optional future considerations so they can be evaluated without reopening or replacing the existing seven work packages. They do not change the current prototype scope, acceptance criteria, or open Director decisions.
+
+### 12.1 Optional external timestamp anchoring
+
+An external timestamping mechanism, including an OpenTimestamps-compatible workflow, may be evaluated as an optional extension to WP-1. It could provide evidence that a particular checkpoint digest existed no later than the time represented by an external timestamp proof. It does not establish who created the checkpoint, whether the underlying evidence is true or complete, or whether the source is authentic.
+
+The initial design remains an independently retained manual checkpoint. No external calendar, network service, blockchain dependency, integration, or transaction is required by this document. Any future option must be reviewed for availability, proof verification, privacy, Android/Termux feasibility, operational dependencies, and total cost before separate approval. It must not introduce a paid dependency or weaken the zero-spending constraint.
+
+### 12.2 Language metadata and controlled language comparison
+
+A future evaluation record may distinguish, rather than conflate:
+- the language and script of the original evidence or source material;
+- the language of the prompt or test input;
+- the language of the model response;
+- any translation or transliteration method and its provenance;
+- whether code-mixing or dialect variation is present; and
+- whether a competent reviewer has checked the language identification or translation.
+
+An English-language baseline may be useful in a controlled, paired evaluation, but English must not be treated as a universal control or as a substitute for evaluating other languages. Comparisons should document task equivalence, translation provenance, model/version and settings, scoring method, and reviewer limitations. Language labels may be uncertain and must not be represented as independently verified without supporting evidence. This is a future data-model consideration, not a request to alter the current evidence schema.
+
+### 12.3 Separate evaluation-conditions record
+
+A future evaluation run should be represented as a distinct research record that can link to one or more evidence items, rather than overloading each evidence object's metadata. Candidate fields include tester identity or pseudonym, access level, test constraints and duration, model/provider and version, date/time and its trust class, device/browser/interface, relevant settings, task/procedure, and preserved inputs and outputs.
+
+Each value should carry a provenance class such as directly observed, system-recorded, operator-asserted, externally corroborated, or unknown/unavailable. A manually entered model version or test condition is an assertion unless independently corroborated. Collect only context necessary for reproducibility and avoid unnecessary personal or device identifiers. This remains a future design consideration under WP-7 and does not add a current prototype requirement.
+
+### 12.4 Future incident-report export profile
+
+A later reporting work package may define an incident-report export profile after the intended purpose, recipient, user group, and relevant jurisdiction or framework are identified. A cybersecurity incident-response reference such as NIST SP 800-61 may inform a suitable profile where relevant, but it is not a universal template for AI evaluation specimens or every type of incident.
+
+An export that resembles a framework or regulatory report must not be described as compliant, legally recognised, admissible, or sufficient for a reporting obligation unless that claim has been separately assessed against the applicable requirements. Reports must preserve the distinction between observed facts, operator assertions, analytical hypotheses, and conclusions, and must be reviewed for sensitive-data disclosure. This is a later reporting consideration, not part of the current prototype.
+
+---
+
+## 13. Terminology and capability boundaries
+
+For the current stage, use **CHRONOS AI Evaluation Workbench** or **CHRONOS Evidence Workbench** as the conservative product description. A concise descriptive sentence is: “CHRONOS is an evidence-first workbench for recording, preserving, verifying, and analysing AI behaviour.”
+
+The term “AI engine” or “intelligence engine” is not recommended for the current prototype because it could imply an autonomous model, model-modification capability, or analytical functions that have not yet been implemented. “Evidence Intelligence & AI Evaluation Workbench” may be considered as a broader project description later, once the relevant analytical capabilities exist and have been evaluated. Terminology remains subject to the Director's decision.
+
+CHRONOS is designed to observe, record, preserve, verify, and evaluate AI-system behaviour. It does not itself change model weights, retrain a model, or inject modifications into an underlying model. A future red-team integration could deliberately submit test prompts or inputs through a provider interface; those inputs can affect that particular interaction and its response, but do not by themselves modify the model's weights.
+
+---
+
+## 14. Operating model and future API boundary
+
+The current operating model is manual: an AI system interaction or output is obtained through its existing interface, then the relevant material is manually imported into CHRONOS for preservation, hashing, verification, and later evaluation. No direct model/API integration is currently implemented or authorised.
+
+A future, separately approved red-team tool or API connector could automate capture of test inputs, outputs, and evaluation conditions. An API is only an interface; it is not inherently free. Provider usage, model input/output, and related tools may incur charges. Under the current zero-spending rule, any future integration must use a demonstrably zero-cost arrangement with a hard zero-cost ceiling, or remain unimplemented. Free credits or trial allowances must not be treated as a guarantee of permanent zero cost. Any change to this constraint requires separate explicit Director approval.
+
+No confidential evidence, unpublished specimens, private correspondence, credentials, or other restricted material may be sent to an external AI provider through a future integration without separate privacy, data-handling, and scope approval.
+
+---
+
+## 15. Status of these additions
+
+Sections 12–14 are documentation-only clarifications and future options. They do not amend or replace WP-1 through WP-7, close any ADR, approve an external service, select a timestamping provider, approve a language benchmark, create a current incident-report requirement, authorise API integration, or authorise implementation or Phase 5. The seven existing architecture decision-register entries remain open unless the Director records a separate decision. All existing project constraints and approval boundaries remain in force.

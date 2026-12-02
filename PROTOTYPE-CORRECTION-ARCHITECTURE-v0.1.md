@@ -1,6 +1,6 @@
 # CHRONOS Prototype Correction Architecture v0.1
 
-**Date:** 1 December 2026  
+**Date:** 2 December 2026  
 **Status:** Design proposal for Director review — not an implementation specification  
 **Scope:** Corrective architecture for the private Phase 4 feasibility prototype, based on static review of prototype/index.html and observed synthetic-only P4-001–P4-010 results.  
 **Authority:** The Director approved preparation of this architecture document. This approval authorises design work and documentation only. It does not authorise code changes, Phase 5, deployment, publication, spending, or use of confidential/real evidence.

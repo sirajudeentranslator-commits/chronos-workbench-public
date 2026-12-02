@@ -5,7 +5,7 @@ This roadmap records the approved phase sequence, current status, and technical 
 ## Phase sequence
 
 1. Research and feasibility assessment — complete.
-2. Technical Specification v0.2 — approved; exact source document still needs to be added and verified.
+2. Technical Specification v0.2 — approved; exact source document could not be located in the accessible Project conversation files, Project Library, or current repository as of 2 December 2026. It has not been reconstructed or substituted. Add and verify the Director-approved source when it is supplied.
 3. Separate repository/documentation foundation — in progress.
 4. Limited technical feasibility prototype — initial slice implemented; P4-001–P4-010 baseline tests passed in the observed Android/Chrome and Termux run; technical limitations review completed. Further corrections or tests require a separately defined scope and approval.
 5. Application foundation — not started.
@@ -59,5 +59,6 @@ See `PROTOTYPE-LIMITATIONS-REVIEW.md` for the static source review, priority-ran
 ## Phase 4 correction architecture — 2 December 2026
 
 - Design proposal v0.1 documented and committed on `main`.
-- Proposed order: threat model and trust custody; canonicalisation/schema; checkpoint verification; atomic append; bounded export/resource strategy; staged recovery; provenance; consolidated regression.
+- Proposed order: threat model and trust custody; canonicalisation/schema; checkpoint verification; atomic append; bounded export/resource strategy; staged recovery; provenance; consolidated regression test plan; independent review of the revised design and test plan.
+- The independent review is a mandatory precondition before any implementation of the correction architecture begins.
 - All implementation stages remain subject to separate explicit Director approval. Phase 5 remains not started.

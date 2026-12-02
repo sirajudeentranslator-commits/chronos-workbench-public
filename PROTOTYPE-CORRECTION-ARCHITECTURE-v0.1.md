@@ -166,3 +166,79 @@ This document does not establish forensic admissibility, legal chain of custody,
 - Architecture, dependencies, risks, acceptance tests and unresolved decisions documented.
 - Existing prototype source left unchanged.
 - Design remains private and synthetic-only.
+
+
+---
+
+## 9. Detailed protocol clarifications
+
+This section makes several implementation-sensitive requirements explicit. It remains design guidance; it is not code or implementation authorisation.
+
+### 9.1 Append protocol: correctness independent of tab locks
+
+A cross-tab lock may reduce contention but must not be the sole correctness mechanism. The persisted chain-head record and append transaction are authoritative.
+
+Proposed transaction pattern:
+
+1. Read the current head in a short read transaction and retain its sequence/hash as the expected head.
+2. Prepare the candidate event and its canonical digest outside the write transaction using that expected head.
+3. Open one read-write transaction covering the head, event, and evidence-metadata stores.
+4. Read the head again inside that transaction. If it differs from the expected head, abort without writing and retry from step 1 with a bounded retry count.
+5. If it matches, insert the event using a unique sequence/event key, insert evidence metadata, and update the head in the same transaction.
+6. Report success only after the transaction's completion event; on abort, expose a specific failure/retry result.
+
+This compare-and-swap style must be validated against actual IndexedDB transaction semantics and the selected browser versions. No asynchronous digest operation should be awaited inside the write transaction. A retry must preserve a stable idempotency key so an uncertain user-interface response cannot silently create a second logical capture.
+
+### 9.2 Manifest commitment construction
+
+The schema specification must define one unambiguous canonical byte sequence for the manifest. At minimum, the committed structure includes package identity, project/log identity, schema and canonicalisation identifiers, hash algorithm, record counts, ordered evidence descriptors, ordered event descriptors or event-log commitment, event-chain head, and checkpoint reference/status fields that are intended to be protected.
+
+The digest field itself must be excluded from the bytes it hashes, using a documented construction. If a signature is later adopted, it signs a domain-separated structure containing the manifest digest and its context (project/log identity, package identity, checkpoint sequence, and signature profile). An unkeyed manifest digest inside the same package detects accidental inconsistency but does not authenticate the package against a coordinated rewrite.
+
+### 9.3 Verification outcomes are independent dimensions
+
+The verifier must not reduce all checks to a single PASS. It should report at least:
+- package syntax and schema;
+- manifest digest;
+- each evidence object's byte length and digest;
+- event sequence and hash-link consistency;
+- checkpoint presence and match;
+- signature presence and cryptographic validity, if a signed profile is later approved;
+- provenance classification and unavailable assertions.
+
+A package may pass schema, byte, manifest, and event checks while having no independent checkpoint. That state is “internally consistent; independent checkpoint absent”, not an unqualified authenticity or security PASS.
+
+### 9.4 Resource limits are a policy, not an implementation accident
+
+Before any limit is raised, the design owner must specify maximum single-object bytes, object count, aggregate evidence bytes, event count, package bytes, metadata field lengths, and concurrent operations. Tests must cover just-below, exactly-at, and just-above each limit. The implementation must reject before avoidable large allocations and must leave the database unchanged on rejected input.
+
+### 9.5 Restore is a transaction across trust boundaries
+
+Restore must not write imported records directly into the active store while validation is incomplete. Validate into a staging database/store or a new database identity; verify the manifest, evidence bytes, event chain, and any supplied checkpoint; then promote only after all required checks pass. If promotion cannot be made atomic in the chosen browser storage model, define a recoverable state machine and prove it with interruption tests. Preserve the original source package unchanged.
+
+## 10. Proposed acceptance matrix
+
+| Area | Minimum positive case | Minimum negative/failure case | Required evidence |
+|---|---|---|---|
+| Trust anchor | Package matches independently retained checkpoint | Database and chain rewritten after checkpoint | Checkpoint digest, custody procedure, verifier output |
+| Append | Sequential append updates one head | Two concurrent writers from same head | Event sequence/head before and after, transaction outcomes |
+| Canonicalisation | All fixed vectors reproduce expected digest | Unsupported version or altered canonical bytes | Versioned vector file and independent implementation result |
+| Manifest | Unmodified package validates | Header/manifest field altered | Structured verifier report |
+| Evidence bytes | Original synthetic bytes reproduce digest | One-byte mutation or incorrect declared length | Fixture digest and observed comparison |
+| Limits | Inputs within declared bounds succeed | Each bound exceeded | Device/browser context and memory/limit outcome |
+| Restore | Valid package restores to staging and verifies | Invalid package or interrupted restore | Active-store unchanged evidence and staging state |
+| Provenance | Assertions display with correct class | User assertion displayed as verified | UI review and test record |
+
+## 11. Architecture decision register (proposals only)
+
+| ID | Topic | Current proposal | Director decision |
+|---|---|---|---|
+| ADR-P01 | Trust anchor | Independently retained checkpoint first; signing is a later option | Open |
+| ADR-P02 | Canonicalisation | Evaluate a documented canonical JSON profile such as RFC 8785/JCS against the data model | Open |
+| ADR-P03 | Append concurrency | Transactional head compare-and-swap; Web Locks only as optional coordination | Open |
+| ADR-P04 | Package format | Retain bounded JSON initially; assess binary/ZIP/BagIt separately | Open |
+| ADR-P05 | Resource limits | Derive aggregate limits from Android measurements; do not guess | Open |
+| ADR-P06 | Restore | Validate in staging before promotion | Open |
+| ADR-P07 | Provenance | Classify observed, asserted, externally corroborated, independently verified | Open |
+
+No item in this register is an approved project decision. The Decision Log remains the authoritative record of Director decisions.

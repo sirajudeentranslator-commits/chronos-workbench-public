@@ -1,6 +1,6 @@
 # CHRONOS Technical Roadmap
 
-This roadmap records the approved phase sequence, current status, and technical direction. Recommendations in the limitations review are proposals, not implementation authorisation.
+This roadmap records the approved phase sequence, current status, and technical direction. Recommendations in the limitations review and correction architecture are proposals, not implementation authorisation.
 
 ## Phase sequence
 
@@ -45,7 +45,7 @@ Measure actual behaviour on target Android/browser environments; do not assume c
 
 ## Phase 4 review reference
 
-See `PROTOTYPE-LIMITATIONS-REVIEW.md` for the static source review, priority-ranked findings, test gaps, and proposed order of work. The review did not change prototype code and does not authorise further implementation.
+See `PROTOTYPE-LIMITATIONS-REVIEW.md` for the static source review, priority-ranked findings, and test gaps. `PROTOTYPE-CORRECTION-ARCHITECTURE-v0.1.md` translates those findings into proposed work packages, protocol clarifications, acceptance criteria, and open Director decisions. Both are analysis/design documents only; neither authorises implementation. No prototype source code was changed while preparing the architecture.
 
 ## Preconditions and governance
 
@@ -54,3 +54,10 @@ See `PROTOTYPE-LIMITATIONS-REVIEW.md` for the static source review, priority-ran
 - No Phase 5 work, deployment, publication, spending, paid services, external hosting, or confidential evidence use without separate explicit authorisation.
 - Keep the original `DiasporaBridge-Global/CHRONOS` repository untouched.
 - Synthetic, non-sensitive test material only for the current prototype.
+
+
+## Phase 4 correction architecture — 2 December 2026
+
+- Design proposal v0.1 documented and committed on `main`.
+- Proposed order: threat model and trust custody; canonicalisation/schema; checkpoint verification; atomic append; bounded export/resource strategy; staged recovery; provenance; consolidated regression.
+- All implementation stages remain subject to separate explicit Director approval. Phase 5 remains not started.

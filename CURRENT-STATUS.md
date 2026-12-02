@@ -36,7 +36,7 @@
 
 ## Phase 4 observed validation
 
-The Android/Chrome and Termux baseline test run is recorded in `TEST-RESULTS.md`: P4-001 through P4-010 passed in the specific observed runs. This includes browser rendering, synthetic sample creation, local verification, multiple records, persistence after reopening, JSON export and validation, detection of one deliberately modified package field, rejection of a 20 MiB + 1 byte file, and a matching Termux SHA-256 digest for the synthetic sample.
+The Android/Chrome and Termux baseline test run is recorded in `TEST-RESULTS.md`: P4-001 through P4-010 passed in the specific observed runs. This includes browser rendering, synthetic sample creation, local verification, multiple records, persistence after reopening, JSON export and validation, detection of a one-character alteration to the first entry's `evidenceSha256` value in a duplicate exported JSON package, rejection of a 20 MiB + 1 byte file, and a matching Termux SHA-256 digest for the synthetic sample.
 
 These results do not establish production readiness, comprehensive compatibility, security, resistance to coordinated database/chain rewriting, encrypted storage, streaming hashing, or formal ZIP/BagIt implementation.
 

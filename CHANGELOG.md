@@ -33,3 +33,12 @@ All notable repository changes are recorded here.
 - Updated the roadmap, decision log, prototype README, and test plan to reflect observed results and current limitations.
 - No prototype source code was changed by the review.
 - No Phase 5 work, deployment, publication, spending, paid services, or confidential evidence use was authorised.
+
+
+## 2026-12-02 — Phase 4 correction architecture v0.1
+
+- Added `PROTOTYPE-CORRECTION-ARCHITECTURE-v0.1.md` as a design proposal based on the documented limitations review.
+- Mapped trust anchoring, atomic append/concurrency, package schema and manifest integrity, canonicalisation, Android resource bounds, storage recovery, and provenance into proposed work packages.
+- Added protocol clarifications, acceptance matrix, and an open architecture decision register for Director review.
+- Updated current status and technical roadmap to reflect design completion and the implementation boundary.
+- No prototype source code changed. No implementation, Phase 5, deployment, publication, spending, or confidential evidence use was authorised.

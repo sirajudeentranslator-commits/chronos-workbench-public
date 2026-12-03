@@ -299,7 +299,7 @@ $("packageBtn").onclick=async()=>{
   }
   const v=await verifyData(p.cases,p.evidence,p.records,p.events,p.checkpoint);
   status(v.ok?"PACKAGE VERIFIED — entity content, evidence bytes, exact event correspondence and checkpoint are consistent.":"PACKAGE VERIFICATION FAILED\n"+v.issues.join("\n"),v.ok?"good":"bad");
- }catch(e){status("Package validation failed: "+e.message,"bad");}
+ }catch(e){console.error("CHRONOS v2 package validation stack:",e&&e.stack||e);status("Package validation failed: "+e.message,"bad");}
 };
 
 

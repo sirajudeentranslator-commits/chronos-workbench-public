@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2d">
+<title>CHRONOS — Evidence Workbench</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121e31;--panel2:#17263d;--line:#293b55;--ink:#edf3fb;--muted:#9eb0c7;--accent:#78a9f7;--good:#71d3a0;--warn:#f0c36b;--bad:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:22px max(18px,calc((100% - 1120px)/2));background:#101b2d;border-bottom:1px solid var(--line)}
+.brand{font-size:1.35rem;font-weight:750;letter-spacing:.04em}.sub{color:var(--muted);font-size:.9rem}
+main{max-width:1120px;margin:auto;padding:20px;display:grid;gap:16px}
+.notice{padding:12px 14px;border:1px solid #715a2b;background:#302817;color:#f5dba6;border-radius:10px;font-size:.9rem}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+h2{font-size:1rem;margin:0 0 12px}h3{font-size:.92rem;margin:16px 0 8px;color:#d8e5f7}
+label{display:block;font-size:.84rem;color:var(--muted);margin:10px 0 5px}
+input,textarea,select{width:100%;background:#0d1727;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+textarea{min-height:92px;resize:vertical}input[type=file]{padding:8px}
+button{background:var(--accent);color:#071426;border:0;border-radius:8px;padding:10px 13px;font:inherit;font-weight:700;cursor:pointer}
+button.secondary{background:#263750;color:var(--ink);border:1px solid #3a506d}button.danger{background:#512b35;color:#ffe0e0;border:1px solid #87434c}button:disabled{opacity:.5;cursor:wait}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.case{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:1px solid var(--line);margin:7px 0;padding:11px}
+.case.active{border-color:var(--accent);background:#1b2b43}.case small{display:block;color:var(--muted);font-weight:400}
+.muted{color:var(--muted);font-size:.88rem}.empty{padding:16px;border:1px dashed var(--line);border-radius:9px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.record,.evidence{padding:12px 0;border-top:1px solid var(--line)}.record:first-child,.evidence:first-child{border-top:0}
+.pill{display:inline-block;font-size:.72rem;border:1px solid #45617f;color:#b9d4f8;padding:2px 7px;border-radius:99px;margin-right:6px}
+.hash{font: .73rem ui-monospace,monospace;color:#a9bdd8;overflow-wrap:anywhere}
+#status{white-space:pre-wrap;padding:11px;border-radius:8px;background:#0d1727;color:var(--muted);min-height:44px}
+#status.good{color:var(--good)}#status.bad{color:var(--bad)}
+footer{max-width:1120px;margin:auto;padding:0 20px 30px;color:var(--muted);font-size:.8rem}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}main{padding:12px}header{padding:18px 14px}}
+</style>
+</head>
+<body>
+<header><div class="brand">CHRONOS</div><div class="sub">Evidence Intelligence Workbench · Local-first product build</div></header>
+<main>
+<div class="notice"><strong>Development build — synthetic data only.</strong> Data stays in this browser's IndexedDB and is not encrypted. This build does not authenticate source authorship, provide an external trust anchor, or establish forensic/legal admissibility. Exported packages are unencrypted. Do not store confidential or sensitive evidence.</div>
+<div class="layout">
+<aside class="panel">
+<h2>Evidence cases</h2>
+<form id="caseForm">
+<label for="caseTitle">New case title</label><input id="caseTitle" maxlength="120" required placeholder="e.g. Model response review">
+<label for="caseDesc">Purpose / scope</label><textarea id="caseDesc" maxlength="1000" placeholder="What question is this case investigating?"></textarea>
+<div class="actions"><button type="submit">Create case</button></div>
+</form>
+<div id="caseList" class="muted" style="margin-top:14px">Loading cases…</div>
+</aside>
+<section class="panel">
+<div id="workspace"><div class="empty">Create a case or select an existing case to begin.</div></div>
+</section>
+</div>
+<section class="panel">
+<div class="grid2">
+<div><h2>Integrity verification</h2><p class="muted">Recomputes evidence SHA-256 digests and the ordered event chain from local records.</p><div class="actions"><button id="verifyBtn" class="secondary">Verify this workbench</button></div></div>
+<div><h2>Evidence package</h2><p class="muted">Export includes original evidence bytes, cases, structured records and event history. Package validation checks contents without importing them.</p><div class="actions"><button id="exportBtn">Export package</button><label style="margin:0"><input id="packageFile" type="file" accept=".json,application/json"></label><button id="packageBtn" class="secondary">Validate package</button></div></div>
+</div>
+<div id="status" role="status" aria-live="polite" style="margin-top:14px">Opening local database…</div>
+</section>
+</main>
+<footer>CHRONOS product build · No network calls · No analytics · No external libraries · SHA-256 via Web Crypto · Single-browser profile storage</footer>
+<script>
+"use strict";
+const DB="chronos-workbench-local",VERSION=1,ZERO="0".repeat(64);
+const $=id=>document.getElementById(id);
+let db=null,activeCase=null,writeQueue=Promise.resolve();
+function status(message,kind=""){const el=$("status");el.textContent=message;el.className=kind;}
+function req(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||Error("IndexedDB request failed"));});}
+function done(tx){return new Promise((ok,no)=>{tx.oncomplete=()=>ok();tx.onerror=()=>no(tx.error||Error("Transaction failed"));tx.onabort=()=>no(tx.error||Error("Transaction aborted"));});}
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,VERSION);r.onupgradeneeded=()=>{const d=r.result;for(const [name,key] of [["cases","id"],["evidence","id"],["records","id"],["events","seq"]])if(!d.objectStoreNames.contains(name))d.createObjectStore(name,{keyPath:key});};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||Error("Could not open database"));});}
+async function hash(data){if(!crypto.subtle)throw Error("Web Crypto unavailable. Open in a secure browser context.");const b=typeof data==="string"?new TextEncoder().encode(data):data;return [...new Uint8Array(await crypto.subtle.digest("SHA-256",b))].map(x=>x.toString(16).padStart(2,"0")).join("");}
+function id(){return crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2);}
+async function all(name){const t=db.transaction(name,"readonly"),p=done(t),v=await req(t.objectStore(name).getAll());await p;return v;}
+async function one(name,key){const t=db.transaction(name,"readonly"),p=done(t),v=await req(t.objectStore(name).get(key));await p;return v;}
+function serial(task){const next=writeQueue.then(task);writeQueue=next.catch(()=>{});return next;}
+function eventPayload(e){return JSON.stringify([e.seq,e.kind,e.entityId,e.caseId,e.occurredAt,e.summary,e.previousHash]);}
+async function appendEvent(tx,kind,entityId,caseId,summary){const store=tx.objectStore("events");const events=await req(store.getAll());events.sort((a,b)=>a.seq-b.seq);const last=events[events.length-1];const e={seq:last?last.seq+1:1,kind,entityId,caseId,occurredAt:new Date().toISOString(),summary,previousHash:last?last.eventHash:ZERO};e.eventHash=await hash(eventPayload(e));store.add(e);}
+function b64(buf){const a=new Uint8Array(buf);let s="";for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode(...a.subarray(i,Math.min(i+0x8000,a.length)));return btoa(s);}
+function unb64(s){const x=atob(s),a=new Uint8Array(x.length);for(let i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return a.buffer;}
+async function createCase(title,description){return serial(async()=>{const c={id:id(),title,description,createdAt:new Date().toISOString()};const t=db.transaction(["cases","events"],"readwrite"),p=done(t);t.objectStore("cases").add(c);await appendEvent(t,"CASE_CREATED",c.id,c.id,"Created case: "+title);await p;activeCase=c.id;});}
+async function addEvidence(file,caseId){return serial(async()=>{if(file.size>25*1024*1024)throw Error("This build limits each file to 25 MiB. Larger-file streaming is not implemented.");const bytes=await file.arrayBuffer(),digest=await hash(bytes);const e={id:id(),caseId,fileName:file.name||"unnamed",mediaType:file.type||"application/octet-stream",size:file.size,addedAt:new Date().toISOString(),sha256:digest,bytes};const t=db.transaction(["evidence","events"],"readwrite"),p=done(t);t.objectStore("evidence").add(e);await appendEvent(t,"EVIDENCE_ADDED",e.id,caseId,"Added evidence file: "+e.fileName);await p;});}
+async function addRecord(type,title,body,evidenceIds,caseId,meta={}){return serial(async()=>{const r={id:id(),caseId,type,title,body,evidenceIds,meta,createdAt:new Date().toISOString()};const t=db.transaction(["records","events"],"readwrite"),p=done(t);t.objectStore("records").add(r);await appendEvent(t,type.toUpperCase()+"_RECORDED",r.id,caseId,"Recorded "+type+": "+title);await p;});}
+async function verifyData(cases,evidence,records,events){
+ const issues=[],caseIds=new Set(cases.map(x=>x.id)),evById=new Map(evidence.map(x=>[x.id,x]));
+ events.sort((a,b)=>a.seq-b.seq);let prev=ZERO;
+ if(events.some((e,i)=>e.seq!==i+1))issues.push("Event sequence contains a gap or duplicate.");
+ for(const e of events){if(e.previousHash!==prev)issues.push("Previous hash mismatch at event "+e.seq);if(await hash(eventPayload(e))!==e.eventHash)issues.push("Event hash mismatch at event "+e.seq);prev=e.eventHash;if(e.caseId&&!caseIds.has(e.caseId))issues.push("Event references missing case at event "+e.seq);}
+ for(const c of cases)if(!events.some(e=>e.entityId===c.id&&e.kind==="CASE_CREATED"))issues.push("Case creation event missing: "+c.title);
+ for(const e of evidence){if(!caseIds.has(e.caseId))issues.push("Evidence references missing case: "+e.fileName);if(await hash(e.bytes)!==e.sha256)issues.push("Evidence digest mismatch: "+e.fileName);if(!events.some(x=>x.entityId===e.id&&x.kind==="EVIDENCE_ADDED"))issues.push("Evidence event missing: "+e.fileName);}
+ for(const r of records){if(!caseIds.has(r.caseId))issues.push("Record references missing case: "+r.title);for(const eid of r.evidenceIds||[])if(!evById.has(eid))issues.push("Record references missing evidence: "+r.title);if(!events.some(x=>x.entityId===r.id&&x.kind===r.type.toUpperCase()+"_RECORDED"))issues.push("Record event missing: "+r.title);}
+ return {ok:issues.length===0,issues};
+}
+async function localVerify(){return verifyData(await all("cases"),await all("evidence"),await all("records"),await all("events"));}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function render(){const cases=await all("cases");$("caseList").innerHTML=cases.length?"":"<div class='empty'>No cases yet.</div>";for(const c of cases){const b=document.createElement("button");b.className="case"+(c.id===activeCase?" active":"");b.innerHTML=esc(c.title)+"<small>"+new Date(c.createdAt).toLocaleString()+"</small>";b.onclick=()=>{activeCase=c.id;render();};$("caseList").append(b);}if(!activeCase||!cases.some(c=>c.id===activeCase)){activeCase=cases[0]?.id||null;}if(!activeCase){$("workspace").innerHTML="<div class='empty'>Create a case to start preserving evidence and recording findings.</div>";return;}const c=cases.find(x=>x.id===activeCase),ev=(await all("evidence")).filter(x=>x.caseId===c.id),rs=(await all("records")).filter(x=>x.caseId===c.id);const opts=ev.map(x=>"<option value='"+esc(x.id)+"'>"+esc(x.fileName)+"</option>").join("");$("workspace").innerHTML=
+"<h2>"+esc(c.title)+"</h2><p class='muted'>"+esc(c.description||"No case scope provided.")+" · Created "+new Date(c.createdAt).toLocaleString()+"</p>"+
+"<h3>1 · Preserve evidence</h3><form id='evidenceForm'><label for='evidenceFiles'>Select files (25 MiB per file in this build)</label><input id='evidenceFiles' type='file' multiple required><div class='actions'><button>Preserve selected files</button></div></form>"+
+"<div id='evidenceList'>"+(ev.length?ev.map(x=>"<div class='evidence'><strong>"+esc(x.fileName)+"</strong><div class='muted'>"+x.size.toLocaleString()+" bytes · "+esc(x.mediaType)+" · "+new Date(x.addedAt).toLocaleString()+"</div><div class='hash'>SHA-256 "+x.sha256+"</div></div>").join(""):"<div class='empty'>No evidence preserved in this case.</div>")+"</div>"+
+"<h3>2 · Record analysis with evidence links</h3><form id='recordForm'><div class='grid2'><div><label for='recordType'>Record type</label><select id='recordType'><option value='observation'>Observation</option><option value='claim'>Source claim</option><option value='conclusion'>Conclusion</option><option value='hypothesis'>Hypothesis</option><option value='ai_evaluation'>AI evaluation</option></select></div><div><label for='recordTitle'>Short title</label><input id='recordTitle' maxlength='160' required></div></div><label for='recordBody'>Content / finding</label><textarea id='recordBody' maxlength='12000' required placeholder='State what was observed, claimed, inferred or concluded. Separate fact from interpretation.'></textarea><label for='recordEvidence'>Link supporting evidence (optional; select multiple)</label><select id='recordEvidence' multiple size='4'>"+opts+"</select><div id='aiFields' hidden><div class='grid2'><div><label for='aiProvider'>AI provider / model</label><input id='aiProvider' placeholder='Exact provider and model/version'></div><div><label for='aiPrompt'>Prompt / instruction reference</label><input id='aiPrompt' placeholder='Prompt text or reference'></div></div><label for='aiLimit'>Evaluation conditions and limitations</label><textarea id='aiLimit' placeholder='Run conditions, tools, known limitations, uncertainty'></textarea></div><div class='actions'><button>Save traceable record</button></div></form>"+
+"<h3>3 · Case record</h3>"+(rs.length?rs.slice().reverse().map(r=>"<div class='record'><span class='pill'>"+esc(r.type.replace("_"," ").toUpperCase())+"</span><strong>"+esc(r.title)+"</strong><p>"+esc(r.body)+"</p><div class='muted'>"+new Date(r.createdAt).toLocaleString()+" · Linked evidence: "+(r.evidenceIds||[]).length+"</div>"+(r.meta?.provider?"<div class='muted'>Model: "+esc(r.meta.provider)+" · Prompt reference: "+esc(r.meta.prompt||"Not recorded")+"</div>":"")+"</div>").join(""):"<div class='empty'>No observations or findings recorded yet.</div>");
+ $("evidenceForm").onsubmit=async evnt=>{evnt.preventDefault();const files=[...$("evidenceFiles").files];try{for(const f of files)await addEvidence(f,c.id);status("Preserved "+files.length+" file(s). Original bytes and SHA-256 digests are stored locally.","good");await render();}catch(e){status("Evidence save failed: "+e.message,"bad");}};
+ $("recordType").onchange=()=>{$("aiFields").hidden=$("recordType").value!=="ai_evaluation";};
+ $("recordForm").onsubmit=async evnt=>{evnt.preventDefault();try{const type=$("recordType").value,selected=[...$("recordEvidence").selectedOptions].map(o=>o.value),meta=type==="ai_evaluation"?{provider:$("aiProvider").value.trim(),prompt:$("aiPrompt").value.trim(),conditions:$("aiLimit").value.trim()}:{};if(type==="ai_evaluation"&&!meta.provider)throw Error("Record the AI provider and model/version.");await addRecord(type,$("recordTitle").value.trim(),$("recordBody").value.trim(),selected,c.id,meta);status("Saved "+type.replace("_"," ")+" with an auditable event entry.","good");await render();}catch(e){status("Record save failed: "+e.message,"bad");}};
+}
+$("caseForm").onsubmit=async e=>{e.preventDefault();try{await createCase($("caseTitle").value.trim(),$("caseDesc").value.trim());$("caseTitle").value="";$("caseDesc").value="";await render();status("Case created. Add original evidence before recording findings.","good");}catch(x){status("Case creation failed: "+x.message,"bad");}};
+$("verifyBtn").onclick=async()=>{try{const r=await localVerify();status(r.ok?"VERIFIED — local case records, evidence bytes, links and event chain are internally consistent. This does not prove source authenticity or detect coordinated rewriting outside this record set.":"INTEGRITY CHECK FAILED\n"+r.issues.join("\n"),r.ok?"good":"bad");}catch(e){status("Verification error: "+e.message,"bad");}};
+$("exportBtn").onclick=async()=>{try{const r=await localVerify();if(!r.ok)throw Error("Export blocked: integrity verification failed. "+r.issues.join("; "));const cases=await all("cases"),evidence=await all("evidence"),records=await all("records"),events=await all("events");const pkg={format:"CHRONOS-CASE-PACKAGE",version:1,hashAlgorithm:"SHA-256",eventEncoding:"CHRONOS-EVENT-TUPLE-v1",createdAt:new Date().toISOString(),cases,evidence:evidence.map(x=>({...x,bytesBase64:b64(x.bytes)})),records,events};const blob=new Blob([JSON.stringify(pkg)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="chronos-case-package-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);status("Verified package exported. It contains unencrypted evidence bytes; protect the file accordingly.","good");}catch(e){status("Export failed: "+e.message,"bad");}};
+$("packageBtn").onclick=async()=>{try{const f=$("packageFile").files[0];if(!f)throw Error("Choose a package JSON file.");const p=JSON.parse(await f.text());if(p.format!=="CHRONOS-CASE-PACKAGE"||p.version!==1||!Array.isArray(p.cases)||!Array.isArray(p.evidence)||!Array.isArray(p.records)||!Array.isArray(p.events))throw Error("Unsupported or malformed CHRONOS package.");const ev=p.evidence.map(x=>({...x,bytes:unb64(x.bytesBase64)}));const r=await verifyData(p.cases,ev,p.records,p.events);status(r.ok?"PACKAGE VERIFIED — internal evidence digests, references and event chain are consistent. This is not proof of original authorship or external timestamp.":"PACKAGE VERIFICATION FAILED\n"+r.issues.join("\n"),r.ok?"good":"bad");}catch(e){status("Package validation failed: "+e.message,"bad");}};
+(async()=>{try{db=await openDB();await render();status("Local workbench ready. Create a case to begin. Use synthetic, non-sensitive data only.","good");}catch(e){status("Database unavailable: "+e.message,"bad");}})();
+</script>
+</body>
+</html>

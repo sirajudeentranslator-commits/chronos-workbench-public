@@ -2,6 +2,16 @@
 
 All notable repository changes are recorded here.
 
+## 2026-12-03 — First local-first product application build
+
+- Verified the application source `app/index.html` on branch `product-mvp-main` (blob SHA `31c10da54f8035435a4ce8b9033185f72f958263`) by fetching the committed file back from GitHub.
+- Recorded the open draft PR #1; it is not merged.
+- Application source includes case management, local evidence-byte preservation, SHA-256, structured analysis and AI-evaluation records, evidence links, hash-linked events, local integrity verification, JSON export and package validation.
+- Explicitly recorded that Android runtime execution and functional regression tests are pending; no production-readiness claim.
+- Updated current status and handover to make Android execution and core workflow testing the immediate next action.
+- Recorded unencrypted storage/export, single-tab operation, 25 MiB limits, absent external trust anchor, absent source-authorship authentication, and absent restore/import and large-file streaming.
+- No application source was changed in this continuity update; no merge, deployment or publication was performed.
+
 ## 2026-12-03 — Continuity snapshot and AI review milestone
 
 - Added `docs/CONTINUITY-2026-12-03.md` as an additive, dated continuity snapshot.

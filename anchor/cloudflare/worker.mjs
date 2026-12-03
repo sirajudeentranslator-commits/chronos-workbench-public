@@ -87,7 +87,7 @@ export default {
           SELECT ?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(seq) FROM checkpoints WHERE workspace_id=? AND log_id=?),0)=?
           AND COALESCE((SELECT event_hash FROM checkpoints WHERE workspace_id=? AND log_id=? ORDER BY seq DESC LIMIT 1),' ${ZERO} ')=?`)
           .bind(workspaceId, logId, body.seq, body.eventHash, body.previousEventHash, receipt.payload, receipt.signature,
-            workspaceId, logId, expectedSeq - 1, workspaceId, logId, expectedPrevious).run();
+            workspaceId, logId, expectedSeq - 1, workspaceId, logId, expectedPrevious, expectedPrevious).run();
         if (!inserted.meta.changes) return json({ error: "Concurrent checkpoint update; retry against the latest receipt" }, 409, origin);
         return json({ receipt }, 201, origin);
       }

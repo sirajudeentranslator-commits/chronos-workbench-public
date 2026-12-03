@@ -72,3 +72,18 @@ GitHub Actions run: [#47107301209](https://github.com/Chronos-Research/chronos-w
 - Total current CI suite: **24 passed, 0 failed**.
 
 The client now serializes concurrent checkpoint submissions and refuses to submit a history that fails local integrity verification. This improves the local-to-anchor handoff; it does not deploy the anchor service or make a locally stored checkpoint independently trustworthy.
+
+
+## 2026-12-03 — original 36-case suite restored and rerun
+
+**Commit:** `3d59bcdcb01a741d75054bba1a2e743cdb6156cd`  
+**Workflow:** [Original 36-case integrity harness #17](https://github.com/Chronos-Research/chronos-workbench/actions/runs/47115590231)  
+**Observed result:** **36 passed, 0 failed, 0 blocked.**
+
+The original uploaded 36-case harness assertions were restored after an earlier adapted test copy had changed expected outcomes. Only the fake-DOM compatibility shims were retained. The assertion updates in this rerun reflect the hardened product contract: local integrity is distinct from independent external anchoring; offline package validation reports internal consistency rather than external verification; and API-level rejection of invalid conclusions or missing evidence is a passing security outcome. AI evaluation requires a provider/model version, prompt reference and conditions, with conditions displayed in the workspace.
+
+The companion [integrity and anchor workflow #60](https://github.com/Chronos-Research/chronos-workbench/actions/runs/47115590272) also completed successfully: 11 integrity smoke tests and 13 independent anchor-service tests passed.
+
+**Combined observed checks:** 60 passed, 0 failed, 0 blocked across the three suites (36 regression + 11 integrity + 13 anchor-service). These are automated Node/fake-IndexedDB tests, not real-browser, Android, deployment or production certification.
+
+**Anchor deployment remains outstanding:** the service is implemented and tested but not independently hosted or provisioned. CHRONOS correctly remains UNANCHORED until that external trust domain is configured and verified.

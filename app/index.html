@@ -117,7 +117,7 @@ function entityForHash(kind,x){
 function canonicalEvent(e){
  const a=[e.seq,e.kind,e.entityId,e.caseId,e.occurredAt,e.summary,e.previousHash];
  if(e.entityHash!==undefined)a.push(e.entityHash);
- const encode=v=>JSON.stringify(v).replace(/[\\u007f-\\uffff]/g,c=>"\\\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+ const encode=v=>{const j=JSON.stringify(v);let out="";for(let k=0;k<j.length;k++){const c=j.charCodeAt(k);out+=c>126?String.fromCharCode(92)+"u"+c.toString(16).padStart(4,"0"):j[k];}return out;};
  return "["+a.map(encode).join(", ")+"]";
 }
 eventPayload=canonicalEvent;

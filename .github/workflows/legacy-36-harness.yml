@@ -1,0 +1,35 @@
+name: Original 36-case integrity harness
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/integrity-hardening-2026-12-03
+jobs:
+  legacy-36:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/integrity-hardening-2026-12-03
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore the unmodified uploaded harness
+        run: |
+          base64 -d tests/legacy-harness.js.gz.b64 | gzip -d > tests/legacy-harness.js
+          echo "47f7982e91641973424ffa91d6abddb9abf73f01afca90df4bbe563f0e6b7a32  tests/legacy-harness.js" | sha256sum -c -
+      - name: Install the harness's pinned dependency
+        run: npm install --no-save --no-audit --no-fund fake-indexeddb@6.2.8
+      - name: Run all 36 original cases against app/index.html
+        run: node tests/legacy-harness.js app/index.html | tee legacy-36-output.txt
+      - name: Preserve complete test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronos-original-36-case-results
+          path: |
+            results.json
+            legacy-36-output.txt
+          if-no-files-found: warn
+          retention-days: 30

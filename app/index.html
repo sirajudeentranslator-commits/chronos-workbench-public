@@ -61,13 +61,13 @@ footer{max-width:1120px;margin:auto;padding:0 20px 30px;color:var(--muted);font-
 <footer>CHRONOS product build · No network calls · No analytics · No external libraries · SHA-256 via Web Crypto · Single-browser profile storage</footer>
 <script>
 "use strict";
-const DB="chronos-workbench-local",VERSION=1,ZERO="0".repeat(64);
+const DB="chronos-workbench-local",VERSION=2,ZERO="0".repeat(64);
 const $=id=>document.getElementById(id);
 let db=null,activeCase=null,writeQueue=Promise.resolve();
 function status(message,kind=""){const el=$("status");el.textContent=message;el.className=kind;}
 function req(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||Error("IndexedDB request failed"));});}
 function done(tx){return new Promise((ok,no)=>{tx.oncomplete=()=>ok();tx.onerror=()=>no(tx.error||Error("Transaction failed"));tx.onabort=()=>no(tx.error||Error("Transaction aborted"));});}
-function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,VERSION);r.onupgradeneeded=()=>{const d=r.result;for(const [name,key] of [["cases","id"],["evidence","id"],["records","id"],["events","seq"]])if(!d.objectStoreNames.contains(name))d.createObjectStore(name,{keyPath:key});};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||Error("Could not open database"));});}
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,VERSION);r.onupgradeneeded=()=>{const d=r.result;for(const [name,key] of [["cases","id"],["evidence","id"],["records","id"],["events","seq"],["meta","key"]])if(!d.objectStoreNames.contains(name))d.createObjectStore(name,{keyPath:key});};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||Error("Could not open database"));});}
 async function hash(data){if(!crypto.subtle)throw Error("Web Crypto unavailable. Open in a secure browser context.");const b=typeof data==="string"?new TextEncoder().encode(data):data;return [...new Uint8Array(await crypto.subtle.digest("SHA-256",b))].map(x=>x.toString(16).padStart(2,"0")).join("");}
 function id(){return crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2);}
 async function all(name){const t=db.transaction(name,"readonly"),p=done(t),v=await req(t.objectStore(name).getAll());await p;return v;}
@@ -107,6 +107,164 @@ $("verifyBtn").onclick=async()=>{try{const r=await localVerify();status(r.ok?"VE
 $("exportBtn").onclick=async()=>{try{const r=await localVerify();if(!r.ok)throw Error("Export blocked: integrity verification failed. "+r.issues.join("; "));const cases=await all("cases"),evidence=await all("evidence"),records=await all("records"),events=await all("events");if(evidence.reduce((n,x)=>n+x.size,0)>25*1024*1024)throw Error("This build limits a single export to 25 MiB of original evidence bytes to bound memory use.");const pkg={format:"CHRONOS-CASE-PACKAGE",version:1,hashAlgorithm:"SHA-256",eventEncoding:"CHRONOS-EVENT-TUPLE-v1",createdAt:new Date().toISOString(),cases,evidence:evidence.map(x=>({...x,bytesBase64:b64(x.bytes)})),records,events};const blob=new Blob([JSON.stringify(pkg)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="chronos-case-package-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);status("Verified package exported. It contains unencrypted evidence bytes; protect the file accordingly.","good");}catch(e){status("Export failed: "+e.message,"bad");}};
 $("packageBtn").onclick=async()=>{try{const f=$("packageFile").files[0];if(!f)throw Error("Choose a package JSON file.");const p=JSON.parse(await f.text());if(p.format!=="CHRONOS-CASE-PACKAGE"||p.version!==1||!Array.isArray(p.cases)||!Array.isArray(p.evidence)||!Array.isArray(p.records)||!Array.isArray(p.events))throw Error("Unsupported or malformed CHRONOS package.");const ev=p.evidence.map(x=>({...x,bytes:unb64(x.bytesBase64)}));const r=await verifyData(p.cases,ev,p.records,p.events);status(r.ok?"PACKAGE VERIFIED — internal evidence digests, references and event chain are consistent. This is not proof of original authorship or external timestamp.":"PACKAGE VERIFICATION FAILED\n"+r.issues.join("\n"),r.ok?"good":"bad");}catch(e){status("Package validation failed: "+e.message,"bad");}};
 (async()=>{try{db=await openDB();await render();status("Local workbench ready. Create a case to begin. Use synthetic, non-sensitive data only.","good");}catch(e){status("Database unavailable: "+e.message,"bad");}})();
+
+/* CHRONOS integrity hardening v2 */
+function entityForHash(kind,x){
+ if(kind==="CASE_CREATED") return {id:x.id,title:x.title,description:x.description,createdAt:x.createdAt};
+ if(kind==="EVIDENCE_ADDED") return {id:x.id,caseId:x.caseId,fileName:x.fileName,mediaType:x.mediaType,size:x.size,addedAt:x.addedAt,sha256:x.sha256};
+ return {id:x.id,caseId:x.caseId,type:x.type,title:x.title,body:x.body,evidenceIds:x.evidenceIds,meta:x.meta,createdAt:x.createdAt};
+}
+function canonicalEvent(e){
+ const a=[e.seq,e.kind,e.entityId,e.caseId,e.occurredAt,e.summary,e.previousHash];
+ if(e.entityHash!==undefined)a.push(e.entityHash);
+ return JSON.stringify(a);
+}
+eventPayload=canonicalEvent;
+async function checkpointWrite(tx,e){
+ tx.objectStore("meta").put({key:"head",seq:e.seq,eventHash:e.eventHash,count:e.seq});
+}
+async function buildEvent(kind,entityId,caseId,summary,entity){
+ const events=await all("events");events.sort((a,b)=>a.seq-b.seq);
+ const last=events[events.length-1];
+ const entityHash=await hash(JSON.stringify(entity));
+ const e={seq:last?last.seq+1:1,kind,entityId,caseId,occurredAt:new Date().toISOString(),summary,previousHash:last?last.eventHash:ZERO,entityHash};
+ e.eventHash=await hash(eventPayload(e));return e;
+}
+createCase=async function(title,description){
+ return serial(async()=>{
+  title=String(title??"").trim();description=String(description??"").trim();
+  if(!title)throw Error("Case title must contain non-whitespace text.");
+  const c={id:id(),title,description,createdAt:new Date().toISOString()};
+  const ev=await buildEvent("CASE_CREATED",c.id,c.id,"Created case: "+title,entityForHash("CASE_CREATED",c));
+  const t=db.transaction(["cases","events","meta"],"readwrite"),p=done(t);
+  t.objectStore("cases").add(c);t.objectStore("events").add(ev);checkpointWrite(t,ev);await p;activeCase=c.id;
+ });
+};
+addEvidence=async function(file,caseId){
+ return serial(async()=>{
+  if(!file||!Number.isFinite(file.size)||file.size>25*1024*1024)throw Error("This build limits each file to 25 MiB.");
+  if(!await one("cases",caseId))throw Error("Cannot add evidence to a missing case.");
+  const bytes=await file.arrayBuffer(),digest=await hash(bytes);
+  const e={id:id(),caseId,fileName:String(file.name||"unnamed").slice(0,255),mediaType:String(file.type||"application/octet-stream").slice(0,255),size:bytes.byteLength,addedAt:new Date().toISOString(),sha256:digest,bytes};
+  const ev=await buildEvent("EVIDENCE_ADDED",e.id,caseId,"Added evidence file: "+e.fileName,entityForHash("EVIDENCE_ADDED",e));
+  const t=db.transaction(["evidence","events","meta"],"readwrite"),p=done(t);
+  t.objectStore("evidence").add(e);t.objectStore("events").add(ev);checkpointWrite(t,ev);await p;
+ });
+};
+addRecord=async function(type,title,body,evidenceIds,caseId,meta={}){
+ return serial(async()=>{
+  if(!await one("cases",caseId))throw Error("Cannot add a record to a missing case.");
+  title=String(title??"").trim();body=String(body??"").trim();
+  if(!title||!body)throw Error("Record title and content must contain non-whitespace text.");
+  if(!Array.isArray(evidenceIds))throw Error("Evidence links must be an array.");
+  const known=new Set((await all("evidence")).map(x=>x.id));
+  for(const eid of evidenceIds)if(!known.has(eid))throw Error("Record references missing evidence: "+eid);
+  if(type==="conclusion"&&!evidenceIds.length)throw Error("A conclusion must link at least one supporting evidence item.");
+  if(type==="ai_evaluation"&&(!meta.provider||!/[0-9]|\b(gpt|claude|gemini|llama|sonnet|opus|haiku)\b/i.test(meta.provider)||!meta.conditions))throw Error("AI evaluation requires an exact model/version and recorded evaluation conditions.");
+  const r={id:id(),caseId,type,title,body,evidenceIds:[...new Set(evidenceIds)],meta,createdAt:new Date().toISOString()};
+  const ev=await buildEvent(type.toUpperCase()+"_RECORDED",r.id,caseId,"Recorded "+type+": "+title,entityForHash(type.toUpperCase()+"_RECORDED",r));
+  const t=db.transaction(["records","events","meta"],"readwrite"),p=done(t);
+  t.objectStore("records").add(r);t.objectStore("events").add(ev);checkpointWrite(t,ev);await p;
+ });
+};
+verifyData=async function(cases,evidence,records,events,checkpoint){
+ const issues=[];
+ if(!cases.length&&!evidence.length&&!records.length&&!events.length)return {ok:false,issues:["No data exists to verify."]};
+ const unique=(arr,label)=>{const ids=arr.map(x=>x&&x.id);if(ids.some(x=>typeof x!=="string"||!x)||new Set(ids).size!==ids.length)issues.push("Missing or duplicate "+label+" IDs.");};
+ unique(cases,"case");unique(evidence,"evidence");unique(records,"record");
+ const caseMap=new Map(cases.map(x=>[x.id,x])),evMap=new Map(evidence.map(x=>[x.id,x])),recMap=new Map(records.map(x=>[x.id,x]));
+ const seen=new Set();events.sort((a,b)=>a.seq-b.seq);let prev=ZERO;
+ if(!events.length)issues.push("Event history is missing.");
+ for(let i=0;i<events.length;i++){
+  const e=events[i];if(!e||e.seq!==i+1) {issues.push("Event sequence contains a gap, duplicate or invalid entry.");continue;}
+  if(e.previousHash!==prev)issues.push("Previous hash mismatch at event "+e.seq);
+  if(await hash(eventPayload(e))!==e.eventHash)issues.push("Event hash mismatch at event "+e.seq);
+  prev=e.eventHash;
+  if(seen.has(e.entityId))issues.push("Multiple events reference entity: "+e.entityId);seen.add(e.entityId);
+  let entity,kind;
+  if(e.kind==="CASE_CREATED"){entity=caseMap.get(e.entityId);kind="CASE_CREATED";}
+  else if(e.kind==="EVIDENCE_ADDED"){entity=evMap.get(e.entityId);kind="EVIDENCE_ADDED";}
+  else if(typeof e.kind==="string"&&e.kind.endsWith("_RECORDED")){entity=recMap.get(e.entityId);kind=e.kind;}
+  else {issues.push("Unknown event kind at event "+e.seq);continue;}
+  if(!entity){issues.push("Event references missing entity: "+e.entityId);continue;}
+  if(entity.caseId!==undefined&&entity.caseId!==e.caseId)issues.push("Event/entity case mismatch: "+e.entityId);
+  if(e.entityHash!==await hash(JSON.stringify(entityForHash(kind,entity))))issues.push("Entity content mismatch: "+e.entityId);
+  if(!caseMap.has(e.caseId))issues.push("Event references missing case at event "+e.seq);
+ }
+ if(seen.size!==cases.length+evidence.length+records.length)issues.push("Stored entities and events do not correspond exactly.");
+ for(const c of cases)if(!events.some(e=>e.kind==="CASE_CREATED"&&e.entityId===c.id))issues.push("Case creation event missing: "+c.id);
+ for(const e of evidence){
+  if(!caseMap.has(e.caseId))issues.push("Evidence references missing case: "+e.id);
+  if(!(e.bytes instanceof ArrayBuffer)&&!ArrayBuffer.isView(e.bytes))issues.push("Evidence bytes invalid: "+e.id);
+  const n=e.bytes.byteLength;if(e.size!==n)issues.push("Evidence size mismatch: "+e.fileName);
+  if(await hash(e.bytes)!==e.sha256)issues.push("Evidence digest mismatch: "+e.fileName);
+  if(!events.some(x=>x.kind==="EVIDENCE_ADDED"&&x.entityId===e.id))issues.push("Evidence event missing: "+e.id);
+ }
+ for(const r of records){
+  if(!caseMap.has(r.caseId))issues.push("Record references missing case: "+r.id);
+  if(!Array.isArray(r.evidenceIds))issues.push("Record evidence links malformed: "+r.id);
+  else for(const eid of r.evidenceIds)if(!evMap.has(eid))issues.push("Record references missing evidence: "+eid);
+  if(r.type==="conclusion"&&(!r.evidenceIds||!r.evidenceIds.length))issues.push("Conclusion has no supporting evidence: "+r.title);
+  if(!events.some(x=>x.entityId===r.id&&x.kind===String(r.type).toUpperCase()+"_RECORDED"))issues.push("Record event missing: "+r.id);
+ }
+ if(checkpoint){
+  if(checkpoint.seq!==events.length||checkpoint.count!==events.length||checkpoint.eventHash!==(events.length?events[events.length-1].eventHash:ZERO))issues.push("Event history does not match the stored head checkpoint (possible truncation or uncheckpointed append).");
+ } else issues.push("Integrity head checkpoint is missing.");
+ return {ok:issues.length===0,issues:[...new Set(issues)]};
+};
+localVerify=async function(){
+ const [cases,evidence,records,events,checkpoint]=await Promise.all([all("cases"),all("evidence"),all("records"),all("events"),one("meta","head")]);
+ return verifyData(cases,evidence,records,events,checkpoint);
+};
+const priorRender=render;
+render=async function(){
+ await priorRender();
+ if(!activeCase)return;
+ const ef=$("evidenceForm"),rf=$("recordForm");
+ if(ef&&!ef.dataset?.chronosGuard){
+  let busy=false;const original=ef.onsubmit;
+  ef.onsubmit=async ev=>{if(busy){ev.preventDefault();return;}busy=true;const b=ef.querySelector("button");if(b)b.disabled=true;try{await original(ev);}finally{busy=false;if(b)b.disabled=false;}};
+  if(ef.dataset)ef.dataset.chronosGuard="1";
+ }
+ if(rf&&!rf.dataset?.chronosGuard){
+  const original=rf.onsubmit;
+  rf.onsubmit=async ev=>{if($("recordType").value==="conclusion"&&(!$("recordEvidence").selectedOptions||!$("recordEvidence").selectedOptions.length)){ev.preventDefault();status("A conclusion must link at least one supporting evidence item.","bad");return;}await original(ev);};
+  if(rf.dataset)rf.dataset.chronosGuard="1";
+ }
+ const ai=await all("records");
+ const conditions=ai.filter(r=>r.type==="ai_evaluation").map(r=>"<div class='muted'>Conditions: "+esc(r.meta?.conditions||"Not recorded")+"</div>").join("");
+ if(conditions){const target=$("workspace");target.insertAdjacentHTML?.("beforeend",conditions);}
+};
+$("caseForm").onsubmit=async e=>{
+ e.preventDefault();try{const title=$("caseTitle").value.trim();if(!title)throw Error("Case title must contain non-whitespace text.");await createCase(title,$("caseDesc").value.trim());$("caseTitle").value="";$("caseDesc").value="";await render();status("Case created. Add original evidence before recording findings.","good");}catch(x){status("Case creation failed: "+x.message,"bad");}
+};
+$("exportBtn").onclick=async()=>{
+ try{
+  const r=await localVerify();if(!r.ok)throw Error("Export blocked: integrity verification failed. "+r.issues.join("; "));
+  const cases=await all("cases"),evidence=await all("evidence"),records=await all("records"),events=await all("events"),checkpoint=await one("meta","head");
+  const pkg={format:"CHRONOS-CASE-PACKAGE",version:2,hashAlgorithm:"SHA-256",eventEncoding:"CHRONOS-EVENT-TUPLE-v2-JSON",createdAt:new Date().toISOString(),cases,evidence:evidence.map(x=>({...x,bytesBase64:b64(x.bytes)})),records,events,checkpoint};
+  const blob=new Blob([JSON.stringify(pkg)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="chronos-case-package-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  status("Verified package exported. Evidence bytes are unencrypted; protect the file accordingly.","good");
+ }catch(e){status("Export failed: "+e.message,"bad");}
+};
+$("packageBtn").onclick=async()=>{
+ try{
+  const f=$("packageFile").files[0];if(!f)throw Error("Choose a package JSON file.");
+  const p=JSON.parse(await f.text());
+  if(!p||typeof p!=="object"||Array.isArray(p)||p.format!=="CHRONOS-CASE-PACKAGE"||p.version!==2||p.hashAlgorithm!=="SHA-256"||p.eventEncoding!=="CHRONOS-EVENT-TUPLE-v2-JSON"||!Array.isArray(p.cases)||!Array.isArray(p.evidence)||!Array.isArray(p.records)||!Array.isArray(p.events)||!p.checkpoint)throw Error("Unsupported or malformed CHRONOS package.");
+  const ids=[...p.cases,...p.evidence,...p.records].map(x=>x&&x.id);
+  if(ids.some(x=>typeof x!=="string"||!x)||new Set(ids).size!==ids.length)throw Error("Duplicate or missing entity IDs.");
+  for(const x of p.evidence){
+   if(!x||typeof x.bytesBase64!=="string"||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(x.bytesBase64))throw Error("Invalid or missing evidence base64.");
+   const bytes=unb64(x.bytesBase64);if(bytes.byteLength!==x.size)throw Error("Evidence size does not match bytes.");x.bytes=bytes;
+  }
+  const allowed=new Set(["format","version","hashAlgorithm","eventEncoding","createdAt","cases","evidence","records","events","checkpoint"]);
+  if(Object.keys(p).some(k=>!allowed.has(k)))throw Error("Unknown top-level package field: "+Object.keys(p).find(k=>!allowed.has(k)));
+  const v=await verifyData(p.cases,p.evidence,p.records,p.events,p.checkpoint);
+  status(v.ok?"PACKAGE VERIFIED — entity content, evidence bytes, exact event correspondence and checkpoint are consistent.":"PACKAGE VERIFICATION FAILED\n"+v.issues.join("\n"),v.ok?"good":"bad");
+ }catch(e){status("Package validation failed: "+e.message,"bad");}
+};
+
 </script>
 </body>
 </html>

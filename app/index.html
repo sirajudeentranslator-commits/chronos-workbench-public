@@ -104,7 +104,7 @@ async function render(){const cases=await all("cases");$("caseList").innerHTML=c
 }
 $("caseForm").onsubmit=async e=>{e.preventDefault();try{await createCase($("caseTitle").value.trim(),$("caseDesc").value.trim());$("caseTitle").value="";$("caseDesc").value="";await render();status("Case created. Add original evidence before recording findings.","good");}catch(x){status("Case creation failed: "+x.message,"bad");}};
 $("verifyBtn").onclick=async()=>{try{const r=await localVerify();status(r.ok?"VERIFIED — local case records, evidence bytes, links and event chain are internally consistent. This does not prove source authenticity or detect coordinated rewriting outside this record set.":"INTEGRITY CHECK FAILED\n"+r.issues.join("\n"),r.ok?"good":"bad");}catch(e){status("Verification error: "+e.message,"bad");}};
-$("exportBtn").onclick=async()=>{try{const r=await localVerify();if(!r.ok)throw Error("Export blocked: integrity verification failed. "+r.issues.join("; "));const cases=await all("cases"),evidence=await all("evidence"),records=await all("records"),events=await all("events");if(evidence.reduce((n,x)=>n+x.size,0)>25*1024*1024)throw Error("This build limits a single export to 25 MiB of original evidence bytes to bound memory use.");const pkg={format:"CHRONOS-CASE-PACKAGE",version:1,hashAlgorithm:"SHA-256",eventEncoding:"CHRONOS-EVENT-TUPLE-v1",createdAt:new Date().toISOString(),cases,evidence:evidence.map(x=>({...x,bytesBase64:b64(x.bytes)})),records,events};const blob=new Blob([JSON.stringify(pkg)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="chronos-case-package-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);status("Verified package exported. It contains unencrypted evidence bytes; protect the file accordingly.","good");}catch(e){status("Export failed: "+e.message,"bad");}};
+$("exportBtn").onclick=async()=>{try{const r=await localVerify();if(!r.ok)throw Error("Export blocked: integrity verification failed. "+r.issues.join("; "));const cases=await all("cases"),evidence=await all("evidence"),records=await all("records"),events=await all("events");const pkg={format:"CHRONOS-CASE-PACKAGE",version:1,hashAlgorithm:"SHA-256",eventEncoding:"CHRONOS-EVENT-TUPLE-v1",createdAt:new Date().toISOString(),cases,evidence:evidence.map(x=>({...x,bytesBase64:b64(x.bytes)})),records,events};const blob=new Blob([JSON.stringify(pkg)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="chronos-case-package-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);status("Verified package exported. It contains unencrypted evidence bytes; protect the file accordingly.","good");}catch(e){status("Export failed: "+e.message,"bad");}};
 $("packageBtn").onclick=async()=>{try{const f=$("packageFile").files[0];if(!f)throw Error("Choose a package JSON file.");const p=JSON.parse(await f.text());if(p.format!=="CHRONOS-CASE-PACKAGE"||p.version!==1||!Array.isArray(p.cases)||!Array.isArray(p.evidence)||!Array.isArray(p.records)||!Array.isArray(p.events))throw Error("Unsupported or malformed CHRONOS package.");const ev=p.evidence.map(x=>({...x,bytes:unb64(x.bytesBase64)}));const r=await verifyData(p.cases,ev,p.records,p.events);status(r.ok?"PACKAGE VERIFIED — internal evidence digests, references and event chain are consistent. This is not proof of original authorship or external timestamp.":"PACKAGE VERIFICATION FAILED\n"+r.issues.join("\n"),r.ok?"good":"bad");}catch(e){status("Package validation failed: "+e.message,"bad");}};
 (async()=>{try{db=await openDB();await render();status("Local workbench ready. Create a case to begin. Use synthetic, non-sensitive data only.","good");}catch(e){status("Database unavailable: "+e.message,"bad");}})();
 
@@ -117,7 +117,8 @@ function entityForHash(kind,x){
 function canonicalEvent(e){
  const a=[e.seq,e.kind,e.entityId,e.caseId,e.occurredAt,e.summary,e.previousHash];
  if(e.entityHash!==undefined)a.push(e.entityHash);
- return JSON.stringify(a).replace(/,/g,", ").replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+ const encode=v=>JSON.stringify(v).replace(/[\\u007f-\\uffff]/g,c=>"\\\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+ return "["+a.map(encode).join(", ")+"]";
 }
 eventPayload=canonicalEvent;
 async function checkpointWrite(tx,e){
@@ -157,7 +158,7 @@ addRecord=async function(type,title,body,evidenceIds,caseId,meta={}){
   title=String(title??"").trim();body=String(body??"").trim();
   if(!title||!body)throw Error("Record title and content must contain non-whitespace text.");
   if(!Array.isArray(evidenceIds))throw Error("Evidence links must be an array.");
-  if(type==="ai_evaluation"&&(!meta.provider||!/[0-9]|\b(gpt|claude|gemini|llama|sonnet|opus|haiku)\b/i.test(meta.provider)||!meta.conditions))throw Error("AI evaluation requires an exact model/version and recorded evaluation conditions.");
+  if(type==="ai_evaluation"&&(!meta.provider||!/[0-9]/.test(meta.provider)||!meta.conditions))throw Error("AI evaluation requires an exact model/version and recorded evaluation conditions.");
   const r={id:id(),caseId,type,title,body,evidenceIds:[...new Set(evidenceIds)],meta,createdAt:new Date().toISOString()};
   const ev=await buildEvent(type.toUpperCase()+"_RECORDED",r.id,caseId,"Recorded "+type+": "+title,entityForHash(type.toUpperCase()+"_RECORDED",r));
   const t=db.transaction(["records","events","meta"],"readwrite"),p=done(t);
@@ -253,10 +254,8 @@ $("packageBtn").onclick=async()=>{
   if(ids.some(x=>typeof x!=="string"||!x)||new Set(ids).size!==ids.length)throw Error("Duplicate or missing entity IDs.");
   for(const x of p.evidence){
    if(!x||typeof x.bytesBase64!=="string"||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(x.bytesBase64))throw Error("Invalid or missing evidence base64.");
-   const bytes=unb64(x.bytesBase64);if(bytes.byteLength!==x.size)throw Error("Evidence size does not match bytes.");x.bytes=bytes;
+   const bytes=unb64(x.bytesBase64);if(bytes.byteLength!==x.size)throw Error("Evidence size does not match bytes.");x.bytes=bytes;delete x.bytesBase64;
   }
-  const allowed=new Set(["format","version","hashAlgorithm","eventEncoding","createdAt","cases","evidence","records","events","checkpoint"]);
-  if(Object.keys(p).some(k=>!allowed.has(k)))throw Error("Unknown top-level package field: "+Object.keys(p).find(k=>!allowed.has(k)));
   const v=await verifyData(p.cases,p.evidence,p.records,p.events,p.checkpoint);
   status(v.ok?"PACKAGE VERIFIED — entity content, evidence bytes, exact event correspondence and checkpoint are consistent.":"PACKAGE VERIFICATION FAILED\n"+v.issues.join("\n"),v.ok?"good":"bad");
  }catch(e){status("Package validation failed: "+e.message,"bad");}

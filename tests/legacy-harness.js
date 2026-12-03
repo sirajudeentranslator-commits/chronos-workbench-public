@@ -13,7 +13,7 @@ function rec(id, name, expected, actual, pass, notes = "") { results.push({ id, 
 function makeDom() {
   const els = new Map(), blobs = [];
   class El {
-    constructor(id) { this.id = id; this._html = ""; this.kids = []; this.value = ""; this.files = []; this.hidden = false; this.className = ""; this.textContent = ""; this.selectedOptions = []; this.href = ""; }
+    constructor(id) { this.id = id; this._html = ""; this.kids = []; this.value = ""; this.files = []; this.hidden = false; this.className = ""; this.textContent = ""; this.selectedOptions = []; this.href = ""; this.dataset = {}; }
     set innerHTML(v) { this._html = v; this.kids = []; } get innerHTML() { return this._html; }
     append(c) { this.kids.push(c); }
     click() { if (this.href) blobs.dl = (blobs.dl || 0) + 1; }

@@ -32,3 +32,19 @@
 ## Reporting rule
 
 Only record a test as passed or failed when it has actually been executed and an observed result is available. Distinguish not run, blocked, passed, failed, and inconclusive. Do not infer test results from design discussions. Retain test artifacts as synthetic-only material and do not alter the original exported package when performing tamper tests.
+
+
+## 3 December 2026 — integrity corrections and anchor-service CI
+
+**Source commit tested:** `be675527632d285c87da5538d8aa18d8cd299e6e`  
+**Workflow:** GitHub Actions `CHRONOS integrity and anchor tests`  
+**Observed result:** **18 passed, 0 failed**
+
+| Suite | Passed | Failed | Scope |
+|---|---:|---:|---|
+| `tests/integrity-smoke.cjs` | 5 | 0 | Normal case/evidence/record chain; evidence replacement with replacement digest; unsupported conclusion rejection; empty database rejection; record content tampering |
+| `tests/anchor-service.test.mjs` | 13 | 0 | Authentication; workspace/log provisioning; malformed hashes; sequence gaps; predecessor continuity; Ed25519 receipt signature; idempotent replay; conflicting replay; rollback; latest receipt; persistence across restart |
+
+**Important qualification:** The 36-test archive referenced in the 3 December handover was not available in the mounted conversation files or connected Library search. Its exact test cases were therefore not executed. The 18 CI checks above are the tests actually run and are not represented as a rerun or replacement of that 36-test archive.
+
+**Deployment status:** Anchor service/client source is committed. No independently hosted service has been provisioned or deployed. Until the service is deployed in a separate trust domain and its endpoint, token, workspace/log IDs and trusted public key are configured, the application must remain **UNANCHORED**. This CI validates service logic, not production deployment, browser cryptographic compatibility, Android operation, or independent infrastructure security.

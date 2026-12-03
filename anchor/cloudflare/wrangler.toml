@@ -1,0 +1,14 @@
+name = "chronos-independent-anchor"
+main = "worker.mjs"
+compatibility_date = "2026-12-03"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chronos-anchor"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+CHRONOS_ANCHOR_WORKSPACE_ID = "chronos-primary"
+CHRONOS_ANCHOR_LOG_ID = "main"
+CHRONOS_CORS_ORIGIN = "https://REPLACE_WITH_CHRONOS_APP_ORIGIN"

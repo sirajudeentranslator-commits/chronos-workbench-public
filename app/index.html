@@ -339,8 +339,16 @@ async function checkExternalAnchor(){
   return {status:"ANCHORED",detail:"The local head matches the latest signed external checkpoint.",receipt:payload};
  }catch(e){return {status:"UNANCHORED",detail:"External anchor could not be checked: "+e.message};}
 }
-async function submitPendingAnchors(){
+let anchorSubmitQueue=Promise.resolve();
+function submitPendingAnchors(){
+ const next=anchorSubmitQueue.then(submitPendingAnchorsOnce);
+ anchorSubmitQueue=next.catch(()=>{});
+ return next;
+}
+async function submitPendingAnchorsOnce(){
  const cfg=anchorConfig();if(!cfg||!cfg.endpoint||!cfg.token||!cfg.publicKey||!cfg.workspaceId||!cfg.logId)return {status:"UNANCHORED",detail:"Configure the independent anchor to submit checkpoints."};
+ const integrity=await localVerify();
+ if(!integrity.ok)throw Error("Refusing to anchor an internally invalid or incomplete history: "+integrity.issues.join("; "));
  const local=await all("events");local.sort((a,b)=>a.seq-b.seq);if(!local.length)return {status:"UNANCHORED",detail:"No events to anchor."};
  const latest=await anchorRequest(cfg,"/v1/checkpoints/latest?workspaceId="+encodeURIComponent(cfg.workspaceId)+"&logId="+encodeURIComponent(cfg.logId));
  let last=null;

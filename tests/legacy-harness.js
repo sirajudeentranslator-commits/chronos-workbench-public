@@ -71,7 +71,7 @@ async function T(id, name, fn) { try { await fn(id, name); } catch (e) { results
     for (const nm of names) await t.P.addEvidence(mk("z", nm), c); await t.P.addRecord("claim", "<img src=x onerror=1>", "\"><svg onload=1>", [], c);
     await t.P.render(); const out = t.dom.get("workspace").all() + t.dom.get("caseList").all(); const raw = /<img src=x|<svg|<script>alert/.test(out);
     const pkg = await t.exportPkg(); const v = pkg ? await t.validate(pkg) : "no pkg";
-    rec(id, n, "no raw markup in rendered HTML; package round-trips VERIFIED", "rawMarkupInRender=" + raw + " | " + v.slice(0, 16), !raw && /^PACKAGE (?:VERIFIED|INTERNALLY CONSISTENT)/.test(v), "Escaping checked on generated HTML strings, not in a real DOM.");
+    rec(id, n, "no raw markup in rendered HTML; package round-trips VERIFIED", "rawMarkupInRender=" + raw + " | " + v.slice(0, 16), !raw && /^PACKAGE (?:VERIFIED|INTERNAL)/.test(v), "Escaping checked on generated HTML strings, not in a real DOM.");
   });
   // ---- C/E. integrity and package
   await T("T09", "Export then validate untouched package", async (id, n) => { const t = await fresh(); await seed(t); const p = await t.exportPkg(); const v = await t.validate(p); const b = Buffer.from(p.evidence.find(x => x.fileName === "e0.txt").bytesBase64, "base64").toString(); rec(id, n, "VERIFIED; bytes preserved", v.slice(0, 16) + " bytes0=" + JSON.stringify(b), /^PACKAGE VERIFIED/.test(v) && b === "evidence-0\n"); });

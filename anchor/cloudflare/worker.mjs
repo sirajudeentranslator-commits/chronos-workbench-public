@@ -29,8 +29,8 @@ async function signingKeys(db) {
 }
 async function readJson(request) {
   const raw = await request.text();
-  if (raw.length > 8192) throw new Error("Request too large");
-  try { return JSON.parse(raw); } catch { throw new Error("Invalid JSON"); }
+  if (raw.length > 8192) throw Object.assign(new Error("Request too large"), { status: 413 });
+  try { return JSON.parse(raw); } catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
 }
 export default {
   async fetch(request, env) {
@@ -93,7 +93,7 @@ export default {
       }
       return json({ error: "Not found" }, 404, origin);
     } catch (error) {
-      return json({ error: error.message || "Internal error" }, error.message === "Request too large" ? 413 : 400, origin);
+      return json({ error: error.message || "Internal error" }, error.status || 500, origin);
     }
   }
 };

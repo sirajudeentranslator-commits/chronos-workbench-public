@@ -1,46 +1,49 @@
 # CHRONOS Continuity Handover
 
-**Handover date:** 1 December 2026
+**Handover date:** 3 December 2026
 
-## Project
-CHRONOS Evidence Intelligence & AI Evaluation Workbench.
+## Authority and repository
 
-## Authority
-The human Project Director is the final decision-maker. Follow the project constraints in PROJECT-MASTER.md.
+The Human Project Director retains final decision authority. Active working repository: private `Chronos-Research/chronos-workbench`, default branch `main`. Keep `DiasporaBridge-Global/CHRONOS` untouched.
 
 ## Current position
-- Phase 1 research/feasibility: complete.
-- Phase 2 Technical Specification v0.2: approved; exact source retained separately by the Director.
-- Phase 3 repository/documentation foundation: in progress.
-- Phase 4 limited feasibility prototype: implementation explicitly authorised; initial source slice committed on `phase-4-feasibility-prototype`; runtime validation pending.
-- Phases 5–10: not started.
 
-## Repositories
-- Active private repository: https://github.com/Chronos-Research/chronos-workbench
-- Original repository to leave untouched: https://github.com/DiasporaBridge-Global/CHRONOS
+- CHRONOS direction: Evidence Intelligence & AI Evaluation Workbench.
+- Use recovered v0.3 architecture as a working foundation only; it is a recovery copy, not byte-for-byte verified original. Do not create v0.4.
+- B1–B5 are to be incorporated through traceable errata.
+- Preserve the seven established work packages.
+- Phase 4 initial prototype and historical baseline test record exist; correction architecture remains design-only.
+- No new implementation, deployment, publication, spending or paid service is authorised by this handover.
 
-## Key decisions
-Separate ownership; accept unencrypted local MVP storage/exports with prominent warnings; prototype implementation explicitly authorised for limited Phase 4 work; Android-first; zero spending; no paid APIs/subscriptions/hosting; no deployment; Director retains final authority.
+## Current milestone
 
-## Design direction
-Three investigation levels: individual interaction, evidence case (central unit), and longitudinal intelligence across cases.
+A comprehensive independent AI review assignment was prepared in the ChatGPT conversation (WritingBlock ID 63821). Four reviewers are intended: Claude, Perplexity, Microsoft Copilot and Grok. All receive identical assignments and identical approved source sets, independently. They may investigate standards, technical alternatives, peer-reviewed research and industry needs; do not restart broad competitor surveys.
 
-## Technical validation direction
-IndexedDB preferred as initial baseline; OPFS experimental; validate incremental SHA-256 against Web Crypto and Termux sha256sum; metadata canonicalisation unresolved; staged IndexedDB recovery; preserve historical IDs and record recovery activity; independently validate exports; use external trust anchors for stronger tamper-evidence.
+Reviewers must provide evidence, uncertainty, severity, confidence and recommendations; avoid sycophancy, fabricated research/testing, unsupported criticism and false claims of document access. Preserve minority findings; consensus is not proof. ChatGPT will reconcile the reports, verify material claims and prepare a decision report. The Director decides.
 
-## Safety and confidentiality
-Do not expose unpublished specimens, SPEC-005 (the public specimen archive is closed at SPEC-004), private correspondence, confidential notes, credentials, tokens, or private research to external AI systems. Do not place secrets or sensitive source evidence in the repository.
+The assignment has not been submitted by ChatGPT to the external AI services. Check exact attachments and external data-sharing scope before upload. Never share credentials, private correspondence, confidential specimens, private master context or original research archive.
 
-## Documentation foundation review
-The initial repository foundation is now present and verified: eight core Markdown documents and seven directory placeholder files (15 files total). The core documents were reviewed for consistency. Governing decisions, confidentiality boundaries, phase status, and the prohibition on unauthorised implementation are aligned. Reserved directories remain intentionally empty.
+## Existing Work session
 
-Phase 3 remains in progress only in the sense that the exact approved Technical Specification v0.2 source has not yet been added and verified. The source must be supplied from the Director's retained copy; it must not be reconstructed from summaries.
+The Director's screenshot of a Work session titled “Project Chronos” showed activity “Assembled the reviewer brief” and “Searched CHRONOS documentation, library files, and competitor specifications” after 58 seconds. Its detailed output and retrieved sources are not yet available in this handover. Recover the actual Work session output before repeating its research.
 
-## Phase 4 execution state
-The initial local-browser prototype source is committed on `phase-4-feasibility-prototype`. It includes IndexedDB evidence storage, Web Crypto SHA-256, a provisional hash-linked event sequence, local verification, and JSON package export/validation. JavaScript syntax parsing passed; browser/device runtime testing remains pending. The code uses synthetic test data only and is not production-ready.
+## Operating constraints
 
-## Immediate next steps
-1. Run the documented synthetic-data browser tests and record actual outcomes.
-2. Compare file hashes with Termux `sha256sum`; implement and validate incremental SHA-256 separately.
-3. When the Director chooses to provide the exact Technical Specification v0.2 source, add it under `docs/specifications/` and verify it against the retained original.
-4. Keep deployment, publication, spending, and full application development outside this authorisation.
+- Android-first and zero-spend baseline.
+- No paid APIs, subscriptions, hosting or unexpected billing.
+- Synthetic, non-sensitive evidence only for development.
+- Do not claim historical tests were newly run.
+- Do not present proposals as implemented capabilities.
+- Preserve original records; make dated additive records and traceable edits.
+- Do not expose unpublished material externally without explicit approval.
+
+## Resume sequence
+
+1. Recover the existing Work session output.
+2. Verify the exact approved document set for the four reviewers.
+3. Submit the same package independently to all four, subject to Director approval.
+4. Collect reports without cross-sharing; reconcile and verify findings.
+5. Present a consolidated decision report.
+6. Implement only after explicit Director decisions and scope authorisation.
+
+Detailed record: `docs/CONTINUITY-2026-12-03.md`.

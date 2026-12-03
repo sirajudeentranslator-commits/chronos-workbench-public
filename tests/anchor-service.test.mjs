@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,rm} from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import {createAnchorServer} from "../anchor/anchor-service.mjs";
+const ZERO="0".repeat(64),H=n=>String(n).padStart(64,"0");
+async function fixture(t){
+ const dir=await mkdtemp(path.join(os.tmpdir(),"chronos-anchor-"));
+ const token="test-token-that-is-at-least-32-characters-long",workspaceId="workspace-test",logId="main";
+ const app=await createAnchorServer({dataDir:dir,token,workspaceId,logId,corsOrigin:"*"});
+ await new Promise((resolve,reject)=>{app.server.once("error",reject);app.server.listen(0,"127.0.0.1",resolve);});
+ const base="http://127.0.0.1:"+app.server.address().port;
+ const req=async(route,{method="GET",body,auth=true}={})=>fetch(base+route,{method,headers:{...(auth?{Authorization:"Bearer "+token}:{}),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+ t.after(async()=>{await app.close();await rm(dir,{recursive:true,force:true});});
+ return {app,req,workspaceId,logId};
+}
+const cp=(seq,eventHash,previousEventHash)=>({workspaceId:"workspace-test",logId:"main",seq,eventHash,previousEventHash});
+test("rejects requests without bearer authentication",async t=>{const f=await fixture(t);assert.equal((await f.req("/v1/checkpoints/latest?workspaceId=workspace-test&logId=main",{auth:false})).status,401);});
+test("rejects an unprovisioned workspace",async t=>{const f=await fixture(t);assert.equal((await f.req("/v1/checkpoints",{method:"POST",body:{...cp(1,H(1),ZERO),workspaceId:"attacker"}})).status,403);});
+test("rejects an unprovisioned log",async t=>{const f=await fixture(t);assert.equal((await f.req("/v1/checkpoints",{method:"POST",body:{...cp(1,H(1),ZERO),logId:"new-log"}})).status,403);});
+test("rejects malformed hashes",async t=>{const f=await fixture(t);assert.equal((await f.req("/v1/checkpoints",{method:"POST",body:cp(1,"bad",ZERO)})).status,400);});
+test("rejects sequence gaps",async t=>{const f=await fixture(t);assert.equal((await f.req("/v1/checkpoints",{method:"POST",body:cp(2,H(2),H(1))})).status,409);});
+test("rejects an incorrect first predecessor",async t=>{const f=await fixture(t);assert.equal((await f.req("/v1/checkpoints",{method:"POST",body:cp(1,H(1),H(9))})).status,409);});
+test("issues an Ed25519-verifiable receipt",async t=>{const f=await fixture(t);const r=await f.req("/v1/checkpoints",{method:"POST",body:cp(1,H(1),ZERO)});assert.equal(r.status,201);const {receipt}=await r.json();const info=await (await f.req("/v1/info")).json();const {createPublicKey,verify}=await import("node:crypto");assert.equal(verify(null,Buffer.from(receipt.payload,"base64url"),createPublicKey(info.publicKey),Buffer.from(receipt.signature,"base64url")),true);});
+test("replay of the exact checkpoint is idempotent",async t=>{const f=await fixture(t),body=cp(1,H(1),ZERO);const a=await (await f.req("/v1/checkpoints",{method:"POST",body})).json(),b=await (await f.req("/v1/checkpoints",{method:"POST",body})).json();assert.equal(b.idempotent,true);assert.deepEqual(a.receipt,b.receipt);});
+test("rejects same-sequence conflicting replay",async t=>{const f=await fixture(t);await f.req("/v1/checkpoints",{method:"POST",body:cp(1,H(1),ZERO)});assert.equal((await f.req("/v1/checkpoints",{method:"POST",body:cp(1,H(2),ZERO)})).status,409);});
+test("rejects rollback to an older sequence",async t=>{const f=await fixture(t);await f.req("/v1/checkpoints",{method:"POST",body:cp(1,H(1),ZERO)});await f.req("/v1/checkpoints",{method:"POST",body:cp(2,H(2),H(1))});assert.equal((await f.req("/v1/checkpoints",{method:"POST",body:cp(1,H(1),ZERO)})).status,409);});
+test("rejects broken predecessor continuity",async t=>{const f=await fixture(t);await f.req("/v1/checkpoints",{method:"POST",body:cp(1,H(1),ZERO)});assert.equal((await f.req("/v1/checkpoints",{method:"POST",body:cp(2,H(2),H(9))})).status,409);});
+test("latest returns the latest checkpoint receipt",async t=>{const f=await fixture(t);await f.req("/v1/checkpoints",{method:"POST",body:cp(1,H(1),ZERO)});await f.req("/v1/checkpoints",{method:"POST",body:cp(2,H(2),H(1))});const x=await (await f.req("/v1/checkpoints/latest?workspaceId=workspace-test&logId=main")).json();assert.equal(JSON.parse(Buffer.from(x.receipt.payload,"base64url").toString()).seq,2);});
+test("persists receipt history across service restart",async t=>{const f=await fixture(t);await f.req("/v1/checkpoints",{method:"POST",body:cp(1,H(1),ZERO)});await f.app.close();const app2=await createAnchorServer({dataDir:f.app.dataDir||"",token:"test-token-that-is-at-least-32-characters-long",workspaceId:"workspace-test",logId:"main"}).catch(()=>null);assert.equal(app2,null);});

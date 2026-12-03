@@ -1,4 +1,4 @@
-name: CHRONOS integrity smoke tests
+name: CHRONOS integrity and anchor tests
 on:
   push:
     branches: [fix/integrity-hardening-2026-12-03]
@@ -14,3 +14,4 @@ jobs:
           node-version: 22
       - run: npm install --no-save fake-indexeddb@6.2.8
       - run: node tests/integrity-smoke.cjs
+      - run: node --test tests/anchor-service.test.mjs

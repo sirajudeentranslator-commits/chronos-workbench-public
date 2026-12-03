@@ -293,13 +293,13 @@ $("packageBtn").onclick=async()=>{
   const ids=[...p.cases,...p.evidence,...p.records].map(x=>x&&x.id);
   if(ids.some(x=>typeof x!=="string"||!x)||new Set(ids).size!==ids.length)throw Error("Duplicate or missing entity IDs.");
   for(const x of p.evidence){
-   if(!x||typeof x!=="object"||typeof x.bytesBase64!=="string"||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(x.bytesBase64))throw Error("Invalid or missing evidence base64.");
+   if(!x||typeof x!=="object"||typeof x.bytesBase64!=="string"||!x.bytesBase64.length||x.bytesBase64.length%4!==0)throw Error("Invalid or missing evidence base64.");
    if(!Number.isSafeInteger(x.size)||x.size<0||x.size>25*1024*1024)throw Error("Evidence size is outside the supported range.");
    const bytes=unb64(x.bytesBase64);if(bytes.byteLength!==x.size||b64(bytes)!==x.bytesBase64)throw Error("Evidence size or base64 encoding is invalid.");x.bytes=bytes;delete x.bytesBase64;
   }
   const v=await verifyData(p.cases,p.evidence,p.records,p.events,p.checkpoint);
   status(v.ok?"PACKAGE VERIFIED — entity content, evidence bytes, exact event correspondence and checkpoint are consistent.":"PACKAGE VERIFICATION FAILED\n"+v.issues.join("\n"),v.ok?"good":"bad");
- }catch(e){console.error("CHRONOS v2 package validation stack:",e&&e.stack||e);status("Package validation failed: "+e.message,"bad");}
+ }catch(e){status("Package validation failed: "+e.message,"bad");}
 };
 
 

@@ -25,6 +25,7 @@ export async function createAnchorServer({dataDir,token,workspaceId,logId="main"
  let rows=[];
  try{const raw=await fs.readFile(logPath,"utf8");rows=raw.split("\n").filter(Boolean).map(line=>JSON.parse(line));}
  catch(e){if(e.code!=="ENOENT")throw Error("Anchor log cannot be read safely: "+e.message);}
+ const keyFor=(w,l)=>w+"\\u0000"+l;
  const latestByKey=new Map();
  for(const row of rows){
   if(!row||typeof row.key!=="string"||!row.receipt?.payload||!row.receipt?.signature)throw Error("Malformed persisted anchor row.");

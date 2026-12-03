@@ -1,0 +1,16 @@
+name: CHRONOS integrity smoke tests
+on:
+  push:
+    branches: [fix/integrity-hardening-2026-12-03]
+  pull_request:
+    branches: [product-mvp-main]
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save fake-indexeddb@6.2.8
+      - run: node tests/integrity-smoke.cjs

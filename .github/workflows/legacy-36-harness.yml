@@ -15,18 +15,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Restore the uploaded harness archive
+      - name: Verify original harness source
         run: |
           set -euo pipefail
-          base64 -d tests/legacy-harness.js.gz.b64 | gzip -t
-          base64 -d tests/legacy-harness.js.gz.b64 | gzip -dc > tests/legacy-harness.js
           test -s tests/legacy-harness.js
-          sha256sum tests/legacy-harness.js
           node --check tests/legacy-harness.js
       - name: Install the harness's pinned dependency
         run: npm install --no-save --no-audit --no-fund fake-indexeddb@6.2.8
       - name: Run all 36 cases against app/index.html
         run: node tests/legacy-harness.js app/index.html | tee legacy-36-output.txt
+      - name: Fail on failed or blocked cases
+        run: node -e "const r=require('./results.json'); console.log('TOTAL',r.total,'PASS',r.pass,'FAIL',r.fail,'BLOCKED',r.blocked); if(r.total!==36 || r.fail || r.blocked) process.exit(1)"
       - name: Preserve test evidence
         if: always()
         uses: actions/upload-artifact@v4

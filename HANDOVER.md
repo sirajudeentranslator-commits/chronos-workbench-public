@@ -1,49 +1,54 @@
 # CHRONOS Continuity Handover
 
-**Handover date:** 3 December 2026
+**Updated:** 3 December 2026  
+**Authority:** Human Project Director  
+**Repository:** private `Chronos-Research/chronos-workbench`  
+**Default branch:** `main`
 
-## Authority and repository
+## Resume here
 
-The Human Project Director retains final decision authority. Active working repository: private `Chronos-Research/chronos-workbench`, default branch `main`. Keep `DiasporaBridge-Global/CHRONOS` untouched.
+CHRONOS has an initial local-first application source committed on branch `product-mvp-main`:
 
-## Current position
+- File: `app/index.html`
+- Blob SHA: `31c10da54f8035435a4ce8b9033185f72f958263`
+- Draft PR: https://github.com/Chronos-Research/chronos-workbench/pull/1
+- Source was fetched back from GitHub and verified.
+- PR #1 is open and draft, not merged. Keep it draft until Android runtime and functional tests are performed.
 
-- CHRONOS direction: Evidence Intelligence & AI Evaluation Workbench.
-- Use recovered v0.3 architecture as a working foundation only; it is a recovery copy, not byte-for-byte verified original. Do not create v0.4.
-- B1–B5 are to be incorporated through traceable errata.
-- Preserve the seven established work packages.
-- Phase 4 initial prototype and historical baseline test record exist; correction architecture remains design-only.
-- No new implementation, deployment, publication, spending or paid service is authorised by this handover.
+## What the application source currently includes
 
-## Current milestone
+Case creation; local IndexedDB storage of original evidence bytes; SHA-256 digests; structured observation, source-claim, conclusion, hypothesis and AI-evaluation records; evidence links; hash-linked event history; local integrity verification; JSON package export; and independent package validation.
 
-A comprehensive independent AI review assignment was prepared in the ChatGPT conversation (WritingBlock ID 63821). Four reviewers are intended: Claude, Perplexity, Microsoft Copilot and Grok. All receive identical assignments and identical approved source sets, independently. They may investigate standards, technical alternatives, peer-reviewed research and industry needs; do not restart broad competitor surveys.
+## Do not overclaim
 
-Reviewers must provide evidence, uncertainty, severity, confidence and recommendations; avoid sycophancy, fabricated research/testing, unsupported criticism and false claims of document access. Preserve minority findings; consensus is not proof. ChatGPT will reconcile the reports, verify material claims and prepare a decision report. The Director decides.
+This is an untested development build. It is unencrypted, single-tab, limited to 25 MiB per file and aggregate export, has no external trust anchor, no source-authorship authentication, no cloud sync, no restore/import workflow, and no large-file streaming. Synthetic, non-sensitive data only. No forensic/legal admissibility claim.
 
-The assignment has not been submitted by ChatGPT to the external AI services. Check exact attachments and external data-sharing scope before upload. Never share credentials, private correspondence, confidential specimens, private master context or original research archive.
+## Immediate next action
 
-## Existing Work session
+Test the application in the Director's Android browser. Use synthetic data. Test:
+1. Open application and create a case.
+2. Add a small evidence file and record its displayed SHA-256.
+3. Add observations/claims/conclusions and link them to the evidence.
+4. Run local integrity verification.
+5. Export the package.
+6. Validate the exported package independently in the application.
+7. Record exact results and any reproducible defects in GitHub.
 
-The Director's screenshot of a Work session titled “Project Chronos” showed activity “Assembled the reviewer brief” and “Searched CHRONOS documentation, library files, and competitor specifications” after 58 seconds. Its detailed output and retrieved sources are not yet available in this handover. Recover the actual Work session output before repeating its research.
+Do not start another research cycle, create new planning workstreams, or expand scope without a demonstrated blocker and the Director's authorisation. Fix confirmed application defects first.
 
-## Operating constraints
+## Existing project foundation
 
-- Android-first and zero-spend baseline.
-- No paid APIs, subscriptions, hosting or unexpected billing.
-- Synthetic, non-sensitive evidence only for development.
-- Do not claim historical tests were newly run.
-- Do not present proposals as implemented capabilities.
-- Preserve original records; make dated additive records and traceable edits.
-- Do not expose unpublished material externally without explicit approval.
+- The recovered v0.3 architecture is a reconstruction, not verified byte-for-byte against the original 857-line file; its status is proposed.
+- B1–B5 and seven work packages remain recorded in `docs/CONTINUITY-2026-12-03.md`.
+- Historical prototype and its historical manual test records remain separate from testing of this new application.
+- Do not create v0.4.
+- Claude's review output was explicitly not to be preserved; it is not stored here.
+- The original Technical Specification v0.2, original 857-line v0.3, full CHR-001–025 register, full AC-001–017 register and supplied research package index have not been recovered in accessible sources. Do not fabricate them. Ask the Director to re-supply originals only if they are required for the next task.
 
-## Resume sequence
+## Governance and continuity
 
-1. Recover the existing Work session output.
-2. Verify the exact approved document set for the four reviewers.
-3. Submit the same package independently to all four, subject to Director approval.
-4. Collect reports without cross-sharing; reconcile and verify findings.
-5. Present a consolidated decision report.
-6. Implement only after explicit Director decisions and scope authorisation.
+The Director makes all final decisions. Keep this repository private and keep `DiasporaBridge-Global/CHRONOS` untouched. Maintain Android-first, zero-spend constraints. Do not share confidential files externally, deploy, spend, use paid services or expand scope without explicit authorisation.
 
-Detailed record: `docs/CONTINUITY-2026-12-03.md`.
+Record meaningful work and actual deliverable files in this repository. Preserve originals; use traceable additive updates; verify writes. No background autosave occurs while the connected session is inactive. Before a handover, update current status and this file with verified facts.
+
+See `CURRENT-STATUS.md`, `CHANGELOG.md` and `docs/CONTINUITY-2026-12-03.md`.

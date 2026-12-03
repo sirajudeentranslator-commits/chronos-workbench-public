@@ -1,0 +1,20 @@
+name: CHRONOS Cloudflare anchor adapter checks
+on:
+  push:
+    branches: [feat/cloudflare-free-anchor]
+  pull_request:
+    branches: [fix/integrity-hardening-2026-12-03]
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker JavaScript syntax
+        run: node --check anchor/cloudflare/worker.mjs
+      - name: Check reference Node anchor service
+        run: node --test tests/anchor-service.test.mjs
+      - name: Check patch whitespace
+        run: git diff --check HEAD~1..HEAD

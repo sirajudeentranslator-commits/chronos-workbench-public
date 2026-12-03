@@ -14,7 +14,7 @@ async function tab(){
  vm.createContext(sb);vm.runInContext(match[1],sb);
  for(let i=0;i<200&&!/ready|unavailable/.test(document.getElementById("status").textContent);i++)await new Promise(r=>setTimeout(r,5));
  assert.match(document.getElementById("status").textContent,/Local workbench ready/);
- const api=vm.runInContext("({createCase,addEvidence,addRecord,all,one,localVerify,hash,db,render,submitPendingAnchors})",sb);
+ const api=vm.runInContext("({createCase,addEvidence,addRecord,all,one,localVerify,hash,db,render,submitPendingAnchors,localStorage})",sb);
  return {api,dom:document};
 }
 const file=(s,name="evidence.txt")=>new File([s],name,{type:"text/plain"});
@@ -89,13 +89,11 @@ const file=(s,name="evidence.txt")=>new File([s],name,{type:"text/plain"});
  {
   const t=await tab();await t.api.createCase("Case A","");const c=(await t.api.all("cases"))[0];
   await t.api.addEvidence(file("source"),c.id);
-  t.api.db.transaction("meta","readwrite").objectStore("meta").put({key:"head",seq:999,eventHash:"f".repeat(64),count:999});
-  await new Promise(r=>setTimeout(r,10));
-  t.api.db.transaction("meta","readwrite").objectStore("meta").put({key:"head",seq:999,eventHash:"f".repeat(64),count:999});
-  await new Promise(r=>setTimeout(r,10));
-  t.api.db.transaction("meta","readwrite").objectStore("meta").put({key:"head",seq:999,eventHash:"f".repeat(64),count:999});
+  t.api.localStorage.setItem("chronos-anchor-config-v1",JSON.stringify({endpoint:"https://anchor.invalid",workspaceId:"workspace",logId:"main",token:"x".repeat(40),publicKey:"unused"}));
+  const tx=t.api.db.transaction("meta","readwrite");tx.objectStore("meta").put({key:"head",seq:999,eventHash:"f".repeat(64),count:999});
+  await new Promise((r,j)=>{tx.oncomplete=r;tx.onabort=()=>j(tx.error);});
   let rejected=false;try{await t.api.submitPendingAnchors();}catch(x){rejected=/Refusing to anchor/.test(x.message);}
-  ok("external anchoring refuses invalid local history",rejected);
+  ok("external anchoring refuses invalid local history before network access",rejected);
  }
  console.log("TOTAL",passed,"PASS");
 })().catch(e=>{console.error(e);process.exitCode=1;});

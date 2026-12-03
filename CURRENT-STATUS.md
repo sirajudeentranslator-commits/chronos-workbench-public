@@ -2,68 +2,74 @@
 
 **Last updated:** 3 December 2026
 
-## Phase position
+## Current position
 
-| Phase | Description | Status |
-|---|---|---|
-| 1 | Research and feasibility assessment | Complete |
-| 2 | Technical Specification v0.2 | Approved; exact source still needs to be added and verified |
-| 3 | Separate repository and documentation foundation | In progress |
-| 4 | Limited technical feasibility prototype | Initial prototype and recorded baseline tests complete; correction architecture is design-only |
-| 5 | Application foundation | Not started |
-| 6 | Evidence integrity and storage | Not started |
-| 7 | Fact extraction and analytical workflows | Not started |
-| 8 | Reporting and backup | Not started |
-| 9 | Security, privacy, and recovery testing | Not started |
-| 10 | Release review and approval | Not started |
+<badge>First application build committed; runtime testing pending</badge>
 
-## Verified repository facts
+CHRONOS has moved from planning into an initial local-first product build. The immediate objective is to run and test the application, fix confirmed defects, and keep the scope focused.
 
-- Active work repository: `Chronos-Research/chronos-workbench`.
-- Visibility: private; default branch: `main`.
+## Product source — verified in GitHub
+
+- Repository: private `Chronos-Research/chronos-workbench`.
+- Product branch: `product-mvp-main`.
+- Application: `app/index.html`.
+- Application blob SHA: `31c10da54f8035435a4ce8b9033185f72f958263`.
+- Source was fetched back from GitHub and its contents verified.
+- Draft pull request: [PR #1](https://github.com/Chronos-Research/chronos-workbench/pull/1).
+- PR is open and draft; it is not merged.
+- `main` remains the default branch. Do not treat the product branch as merged into main.
+
+## Implemented in the committed application source
+
+- Local evidence case creation and selection.
+- Original evidence bytes stored in browser IndexedDB.
+- SHA-256 digest calculation for evidence files.
+- Separate records for observations, source claims, conclusions, hypotheses and AI evaluations.
+- Links from analysis records to evidence items.
+- Hash-linked local event history for case, evidence and record creation.
+- Local integrity verification.
+- JSON package export and package validation without importing it.
+- Self-contained HTML; no network calls, analytics, external libraries, paid APIs or hosting.
+
+These are source-level capabilities, not yet runtime-verified product claims.
+
+## Explicit build limitations
+
+- Development build; synthetic, non-sensitive data only.
+- Local IndexedDB and exported packages are unencrypted.
+- Single-tab only; multi-tab coordination is not implemented.
+- No external trust anchor or source-authorship authentication.
+- No cloud sync or package restore/import workflow.
+- Large-file streaming is not implemented.
+- Per-file and aggregate export limit: 25 MiB.
+- No forensic/legal admissibility claim.
+
+## Validation status
+
+- GitHub commit and source retrieval: verified.
+- Android browser execution: not yet performed.
+- Functional regression testing of this application: pending.
+- Do not describe the application as tested, production-ready or complete.
+
+## Project source and record inventory
+
+The repository contains the existing project records and historical prototype on `main`; the new application source is on `product-mvp-main`. The current application file is `app/index.html` on that branch.
+
+The following source materials have **not** been located in the accessible workbench repository or the latest Library search: the original Technical Specification v0.2, the original 857-line v0.3, the full CHR-001–025 register, the full AC-001–017 register, and the supplied research package index. The repository contains a recovered v0.3 architecture copy in project records, but it is not byte-for-byte verified as the original. Do not fabricate replacements or label scaffolds as recovered originals. Preserve any originals if the Director supplies them.
+
+Claude's review output is intentionally not stored in this repository, in accordance with the Director's instruction.
+
+## Immediate next action
+
+Run the committed application in the Director's Android browser using synthetic, non-sensitive test data. Exercise case creation, evidence preservation, record/evidence linking, local verification, export and independent package validation. Record actual observed results, fix only confirmed defects, and keep PR #1 in draft until validation is complete.
+
+## Governance
+
+- Human Project Director retains final authority.
+- Keep this repository private.
 - Keep `DiasporaBridge-Global/CHRONOS` untouched.
-- A dated continuity snapshot was added at `docs/CONTINUITY-2026-12-03.md` (commit recorded in Git history).
-
-## Current project direction
-
-CHRONOS is being developed toward an Evidence Intelligence & AI Evaluation Workbench: preserve digital evidence, verify integrity, reconstruct traceable history, distinguish source evidence from assertions and conclusions, evaluate AI outputs against preserved evidence, support recovery and independent verification, and produce defensible reports. This is intended direction, not a claim that all capabilities exist.
-
-## Current milestone: comprehensive independent AI review
-
-The Director has authorised preparation of a comprehensive review assignment for four independent AI reviewers: Claude, Perplexity, Microsoft Copilot and Grok. ChatGPT coordinates later reconciliation; the Director retains all decisions.
-
-Review protocol:
-- Identical assignment and identical approved source set for all four.
-- Independent submissions; do not expose one reviewer's report to another before submission.
-- One comprehensive assignment, not sequential narrow reviews.
-- Permit focused research into standards, technical alternatives, peer-reviewed work and industry needs; do not restart broad competitor surveys.
-- Require evidence, uncertainty disclosure, and clear separation of fact, inference and hypothesis.
-- No flattery, sycophancy, fabricated research/testing, unsupported criticism or false claims of document access.
-- Preserve minority findings; consensus is not proof.
-- Findings should include evidence, impact, severity, confidence and recommendation.
-
-**Preparation status:** The copy-ready assignment was prepared in the ChatGPT conversation (WritingBlock ID 63821). It has not been submitted by ChatGPT to the four external services. Exact attachment set and external data-sharing scope must be checked before upload. Do not share private master context, credentials, private correspondence, confidential specimens or original research archive.
-
-## Work-session recovery
-
-A screenshot of an existing ChatGPT Work session titled “Project Chronos” showed “Assembled the reviewer brief” and “Searched CHRONOS documentation, library files, and competitor specifications” after 58 seconds. Its actual retrieved sources, findings and final output are not visible in the screenshot and remain unrecovered. Do not duplicate or claim completion of that work until the Director shares the session's output.
-
-## Technical baseline and constraints
-
-- Use recovered v0.3 architecture as a working foundation only; it is a recovery copy, not byte-for-byte verified original. Do not create v0.4.
-- Incorporate B1–B5 through traceable errata; preserve the seven established work packages as recorded in `docs/CONTINUITY-2026-12-03.md`.
-- Android-first; zero spending; no paid APIs, subscriptions or hosting.
-- No implementation, deployment, publication or spending without separate explicit Director authorisation.
-- Synthetic, non-sensitive evidence only during development.
-- Historical tests remain historical; do not claim they were rerun.
-- Proposed features are not implemented features.
-
-## Immediate next steps
-
-1. Recover the existing Work session's actual output.
-2. Verify the exact approved source-document set.
-3. Submit identical independent review packages to the four AI services, subject to Director approval of external sharing.
-4. Collect and reconcile all four reports; verify material claims and retain minority findings.
-5. Prepare a consolidated decision report for the Director.
-
-See `docs/CONTINUITY-2026-12-03.md` for the detailed handover and continuity-maintenance protocol.
+- Android-first, zero-spend baseline.
+- No external sharing, deployment, spending, paid services or scope expansion without applicable explicit authorisation.
+- Preserve originals and use traceable additive changes.
+- Record meaningful project progress and actual project files in GitHub; verify every write.
+- No background autosave is possible while the connected session is inactive. Updates occur when a connected session performs and verifies them.

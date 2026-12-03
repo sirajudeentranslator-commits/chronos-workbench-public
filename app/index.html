@@ -35,7 +35,7 @@ footer{max-width:1120px;margin:auto;padding:0 20px 30px;color:var(--muted);font-
 <body>
 <header><div class="brand">CHRONOS</div><div class="sub">Evidence Intelligence Workbench · Local-first product build</div></header>
 <main>
-<div class="notice"><strong>Development build — synthetic data only.</strong> Data stays in this browser's IndexedDB and is not encrypted. This build is single-tab only; multi-tab coordination is not implemented. It does not authenticate source authorship, provide an external trust anchor, or establish forensic/legal admissibility. Exported packages are unencrypted. Do not store confidential or sensitive evidence.</div>
+<div class="notice"><strong>Development build — synthetic data only.</strong> Data stays in this browser's IndexedDB and is not encrypted. This build is single-tab only; multi-tab coordination is not implemented. Independent anchoring is optional and requires a separately hosted service; without a current signed receipt, results remain UNANCHORED. It does not authenticate source authorship or establish forensic/legal admissibility. Exported packages are unencrypted. Do not store confidential or sensitive evidence.</div>
 <div class="layout">
 <aside class="panel">
 <h2>Evidence cases</h2>
@@ -74,7 +74,7 @@ footer{max-width:1120px;margin:auto;padding:0 20px 30px;color:var(--muted);font-
 </section>
 
 </main>
-<footer>CHRONOS product build · No network calls · No analytics · No external libraries · SHA-256 via Web Crypto · Single-browser profile storage</footer>
+<footer>CHRONOS product build · No analytics · No external libraries · SHA-256 via Web Crypto · Network access only when an independent anchor is configured</footer>
 <script>
 "use strict";
 const DB="chronos-workbench-local",VERSION=2,ZERO="0".repeat(64);
@@ -369,6 +369,8 @@ addEvidence=async(...a)=>{const r=await priorAddEvidenceForAnchor(...a);try{cons
 addRecord=async(...a)=>{const r=await priorAddRecordForAnchor(...a);try{const s=await submitPendingAnchors();showAnchorState(s);}catch(e){showAnchorState({status:"UNANCHORED",detail:e.message});}return r;};
 const priorVerifyClickForAnchor=$("verifyBtn").onclick;
 $("verifyBtn").onclick=async()=>{try{const local=await localVerify();const external=await checkExternalAnchor();showAnchorState(external);if(!local.ok){status("LOCAL INTEGRITY FAILED\n"+local.issues.join("\n")+"\nExternal anchor: "+external.status+" — "+external.detail,"bad");return;}if(external.status==="ANCHORED"){status("ANCHORED — local integrity checks pass and the current head matches the latest signed independent checkpoint.","good");return;}status("NOT FULLY VERIFIED — local consistency passed, but external anchoring is "+external.status+". "+external.detail,"bad");}catch(e){status("Verification error: "+e.message,"bad");}};
+const priorExportHandlerForAnchor=$("exportBtn").onclick;
+$("exportBtn").onclick=async()=>{await priorExportHandlerForAnchor();const el=$("status");if(el&&/Verified package exported/.test(el.textContent))el.textContent="Package exported after local consistency checks. UNANCHORED unless the latest external checkpoint is independently confirmed."};
 const priorPackageHandlerForAnchor=$("packageBtn").onclick;
 $("packageBtn").onclick=async()=>{await priorPackageHandlerForAnchor();const el=$("status");if(el&&/PACKAGE VERIFIED/.test(el.textContent))el.textContent="PACKAGE INTERNALLY CONSISTENT — UNANCHORED. Offline package validation cannot establish that this is the latest independently anchored history.";};
 configureAnchorUI();

@@ -2,12 +2,12 @@ import http from "node:http";
 import {promises as fs} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {createHash,generateKeyPairSync,sign,verify,randomUUID} from "node:crypto";
+import {createHash,generateKeyPairSync,sign,verify,randomUUID,timingSafeEqual} from "node:crypto";
 
 const ZERO="0".repeat(64);
 const b64u=b=>Buffer.from(b).toString("base64url");
 const digest=b=>createHash("sha256").update(b).digest("hex");
-const safeEqual=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&x.equals(y);};
+const safeEqual=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);};
 const json=(res,code,obj)=>{res.writeHead(code,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});res.end(JSON.stringify(obj));};
 async function readBody(req){let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>8192)throw Object.assign(Error("Request too large"),{status:413});}try{return JSON.parse(raw);}catch{throw Object.assign(Error("Invalid JSON"),{status:400});}}
 export async function createAnchorServer({dataDir,token,workspaceId,logId="main",corsOrigin="https://chronos.invalid"}){
@@ -30,7 +30,7 @@ export async function createAnchorServer({dataDir,token,workspaceId,logId="main"
   if(!row||typeof row.key!=="string"||!row.receipt?.payload||!row.receipt?.signature)throw Error("Malformed persisted anchor row.");
   const bytes=Buffer.from(row.receipt.payload,"base64url");
   if(!verify(null,bytes,publicKey,Buffer.from(row.receipt.signature,"base64url")))throw Error("Persisted receipt signature invalid.");
-  const p=JSON.parse(bytes.toString("utf8")),prior=latestByKey.get(row.key);
+  const p=JSON.parse(bytes.toString("utf8"));if(row.key!==keyFor(workspaceId,logId)||p.workspaceId!==workspaceId||p.logId!==logId)throw Error("Persisted checkpoint identity mismatch.");const prior=latestByKey.get(row.key);
   if(p.previousReceiptHash!==(prior?prior.receiptHash:ZERO)||p.seq!==(prior?prior.seq+1:1)||p.previousEventHash!==(prior?prior.eventHash:ZERO))throw Error("Persisted checkpoint continuity failure.");
   latestByKey.set(row.key,{...p,receiptHash:digest(bytes),receipt:row.receipt});
  }

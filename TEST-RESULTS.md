@@ -48,3 +48,27 @@ Only record a test as passed or failed when it has actually been executed and an
 **Important qualification:** The 36-test archive referenced in the 3 December handover was not available in the mounted conversation files or connected Library search. Its exact test cases were therefore not executed. The 18 CI checks above are the tests actually run and are not represented as a rerun or replacement of that 36-test archive.
 
 **Deployment status:** Anchor service/client source is committed. No independently hosted service has been provisioned or deployed. Until the service is deployed in a separate trust domain and its endpoint, token, workspace/log IDs and trusted public key are configured, the application must remain **UNANCHORED**. This CI validates service logic, not production deployment, browser cryptographic compatibility, Android operation, or independent infrastructure security.
+
+
+## 2026-12-03 — expanded integrity regression and anchor guard
+
+Commit: `c5cf6f75a1c993022305f5f6e36f435cfaea6ff6`
+
+GitHub Actions run: [#47107301209](https://github.com/Chronos-Research/chronos-workbench/actions/runs/47107301209) — **success**.
+
+- Browser/IndexedDB integrity regression: **11 passed**.
+  - Normal case/evidence/record chain.
+  - Evidence bytes with replacement digest.
+  - Unsupported conclusion rejection.
+  - Empty database rejection.
+  - Record tampering.
+  - Case deletion.
+  - Event-tail truncation against local head checkpoint.
+  - Evidence metadata replacement.
+  - Cross-case evidence-link rejection.
+  - AI evaluation model/version requirement.
+  - Refusal to externally anchor invalid local history.
+- Anchor service: **13 passed, 0 failed**.
+- Total current CI suite: **24 passed, 0 failed**.
+
+The client now serializes concurrent checkpoint submissions and refuses to submit a history that fails local integrity verification. This improves the local-to-anchor handoff; it does not deploy the anchor service or make a locally stored checkpoint independently trustworthy.

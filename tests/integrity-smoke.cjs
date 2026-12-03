@@ -79,7 +79,7 @@ const file=(s,name="evidence.txt")=>new File([s],name,{type:"text/plain"});
  {
   const t=await tab();await t.api.createCase("Case A","");await t.api.createCase("Case B","");
   const cs=await t.api.all("cases");await t.api.addEvidence(file("source"),cs[0].id);const e=(await t.api.all("evidence"))[0];
-  let rejected=false;try{await t.api.addRecord("observation","Cross-case link","Invalid link",[e.id],cs[1].id);}catch(x){rejected=/same case/.test(x.message);}
+  let rejected=false;try{await t.api.addRecord("observation","Cross-case link","Invalid link",[e.id],cs[1].id);}catch(x){rejected=/exist in this case/.test(x.message);}
   ok("cross-case evidence links are rejected",rejected);
  }
  {

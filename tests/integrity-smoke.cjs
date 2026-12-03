@@ -10,7 +10,8 @@ class Element{
 }
 async function tab(){
  const els=new Map(),document={getElementById(id){if(!els.has(id))els.set(id,new Element(id));return els.get(id);},createElement(){return new Element("");}};
- const storage=new Map();const localStorage={getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};\n const sb={document,indexedDB:new IDBFactory(),crypto:crypto.webcrypto,TextEncoder,Uint8Array,ArrayBuffer,Blob,File,atob,btoa,setTimeout,clearTimeout,console,localStorage,fetch:async()=>{throw Error("unexpected network request")},URL:{createObjectURL(){return "blob:test";},revokeObjectURL(){}}};
+ const storage=new Map();const localStorage={getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
+ const sb={document,indexedDB:new IDBFactory(),crypto:crypto.webcrypto,TextEncoder,Uint8Array,ArrayBuffer,Blob,File,atob,btoa,setTimeout,clearTimeout,console,localStorage,fetch:async()=>{throw Error("unexpected network request")},URL:{createObjectURL(){return "blob:test";},revokeObjectURL(){}}};
  vm.createContext(sb);vm.runInContext(match[1],sb);
  for(let i=0;i<200&&!/ready|unavailable/.test(document.getElementById("status").textContent);i++)await new Promise(r=>setTimeout(r,5));
  assert.match(document.getElementById("status").textContent,/Local workbench ready/);

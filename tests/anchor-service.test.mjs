@@ -12,7 +12,7 @@ async function fixture(t){
  await new Promise((resolve,reject)=>{app.server.once("error",reject);app.server.listen(0,"127.0.0.1",resolve);});
  const base="http://127.0.0.1:"+app.server.address().port;
  const req=async(route,{method="GET",body,auth=true}={})=>fetch(base+route,{method,headers:{...(auth?{Authorization:"Bearer "+token}:{}),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
- t.after(async()=>{await app.close();await rm(dir,{recursive:true,force:true});});
+ t.after(async()=>{if(app.server.listening)await app.close();await rm(dir,{recursive:true,force:true});});
  return {app,req,workspaceId,logId,dir};
 }
 const cp=(seq,eventHash,previousEventHash)=>({workspaceId:"workspace-test",logId:"main",seq,eventHash,previousEventHash});

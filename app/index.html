@@ -154,12 +154,25 @@ addEvidence=async function(file,caseId){
 };
 addRecord=async function(type,title,body,evidenceIds,caseId,meta={}){
  return serial(async()=>{
+  const allowed=["observation","claim","conclusion","hypothesis","ai_evaluation"];
+  if(!allowed.includes(type))throw Error("Unsupported record type.");
   if(!await one("cases",caseId))throw Error("Cannot add a record to a missing case.");
   title=String(title??"").trim();body=String(body??"").trim();
   if(!title||!body)throw Error("Record title and content must contain non-whitespace text.");
   if(!Array.isArray(evidenceIds))throw Error("Evidence links must be an array.");
-  if(type==="ai_evaluation"&&(!meta.provider||!/[0-9]/.test(meta.provider)||!meta.conditions))throw Error("AI evaluation requires an exact model/version and recorded evaluation conditions.");
-  const r={id:id(),caseId,type,title,body,evidenceIds:[...new Set(evidenceIds)],meta,createdAt:new Date().toISOString()};
+  const links=[...new Set(evidenceIds)];
+  if(links.some(x=>typeof x!=="string"||!x))throw Error("Evidence links contain an invalid ID.");
+  if(type==="conclusion"&&!links.length)throw Error("A conclusion must link at least one supporting evidence item.");
+  for(const eid of links){const item=await one("evidence",eid);if(!item||item.caseId!==caseId)throw Error("Every linked evidence item must exist in this case.");}
+  meta=meta&&typeof meta==="object"&&!Array.isArray(meta)?meta:{};
+  if(type==="ai_evaluation"){
+   const provider=String(meta.provider??"").trim(),prompt=String(meta.prompt??"").trim(),conditions=String(meta.conditions??"").trim();
+   if(!provider||!/[0-9]/.test(provider))throw Error("AI evaluation requires the exact provider and model/version.");
+   if(!prompt)throw Error("AI evaluation requires a prompt or instruction reference.");
+   if(!conditions)throw Error("AI evaluation requires recorded evaluation conditions and limitations.");
+   meta={provider,prompt,conditions};
+  }
+  const r={id:id(),caseId,type,title,body,evidenceIds:links,meta,createdAt:new Date().toISOString()};
   const ev=await buildEvent(type.toUpperCase()+"_RECORDED",r.id,caseId,"Recorded "+type+": "+title,entityForHash(type.toUpperCase()+"_RECORDED",r));
   const t=db.transaction(["records","events","meta"],"readwrite"),p=done(t);
   t.objectStore("records").add(r);t.objectStore("events").add(ev);checkpointWrite(t,ev);await p;
@@ -167,14 +180,20 @@ addRecord=async function(type,title,body,evidenceIds,caseId,meta={}){
 };
 verifyData=async function(cases,evidence,records,events,checkpoint){
  const issues=[];
+ if(!Array.isArray(cases)||!Array.isArray(evidence)||!Array.isArray(records)||!Array.isArray(events))return {ok:false,issues:["Package collections must all be arrays."]};
  if(!cases.length&&!evidence.length&&!records.length&&!events.length)return {ok:false,issues:["No data exists to verify."]};
+ const shape=(arr,label,pred)=>{for(let i=0;i<arr.length;i++)if(!arr[i]||typeof arr[i]!=="object"||Array.isArray(arr[i])||!pred(arr[i]))issues.push("Malformed "+label+" entry at index "+i);};
+ shape(cases,"case",x=>typeof x.id==="string"&&!!x.id&&typeof x.title==="string"&&!!x.title.trim()&&typeof x.createdAt==="string");
+ shape(evidence,"evidence",x=>typeof x.id==="string"&&!!x.id&&typeof x.caseId==="string"&&typeof x.fileName==="string"&&typeof x.mediaType==="string"&&Number.isSafeInteger(x.size)&&x.size>=0&&typeof x.sha256==="string"&&typeof x.addedAt==="string");
+ shape(records,"record",x=>typeof x.id==="string"&&!!x.id&&typeof x.caseId==="string"&&["observation","claim","conclusion","hypothesis","ai_evaluation"].includes(x.type)&&typeof x.title==="string"&&!!x.title.trim()&&typeof x.body==="string"&&!!x.body.trim()&&Array.isArray(x.evidenceIds));
  const unique=(arr,label)=>{const ids=arr.map(x=>x&&x.id);if(ids.some(x=>typeof x!=="string"||!x)||new Set(ids).size!==ids.length)issues.push("Missing or duplicate "+label+" IDs.");};
  unique(cases,"case");unique(evidence,"evidence");unique(records,"record");
- const caseMap=new Map(cases.map(x=>[x.id,x])),evMap=new Map(evidence.map(x=>[x.id,x])),recMap=new Map(records.map(x=>[x.id,x]));
- const seen=new Set();events.sort((a,b)=>a.seq-b.seq);let prev=ZERO;
+ const caseMap=new Map(cases.filter(Boolean).map(x=>[x.id,x])),evMap=new Map(evidence.filter(Boolean).map(x=>[x.id,x])),recMap=new Map(records.filter(Boolean).map(x=>[x.id,x]));
+ const seen=new Set();events.sort((a,b)=>(a?.seq??0)-(b?.seq??0));let prev=ZERO;
  if(!events.length)issues.push("Event history is missing.");
  for(let i=0;i<events.length;i++){
-  const e=events[i];if(!e||e.seq!==i+1) {issues.push("Event sequence contains a gap, duplicate or invalid entry.");continue;}
+  const e=events[i];if(!e||typeof e!=="object"||Array.isArray(e)||e.seq!==i+1||!Number.isSafeInteger(e.seq)){issues.push("Event sequence contains a gap, duplicate or invalid entry.");continue;}
+  if(typeof e.entityId!=="string"||!e.entityId||typeof e.caseId!=="string"||typeof e.kind!=="string"||typeof e.eventHash!=="string"||typeof e.entityHash!=="string"){issues.push("Malformed event at sequence "+e.seq);continue;}
   if(e.previousHash!==prev)issues.push("Previous hash mismatch at event "+e.seq);
   if(await hash(eventPayload(e))!==e.eventHash)issues.push("Event hash mismatch at event "+e.seq);
   prev=e.eventHash;
@@ -190,24 +209,29 @@ verifyData=async function(cases,evidence,records,events,checkpoint){
   if(!caseMap.has(e.caseId))issues.push("Event references missing case at event "+e.seq);
  }
  if(seen.size!==cases.length+evidence.length+records.length)issues.push("Stored entities and events do not correspond exactly.");
- for(const c of cases)if(!events.some(e=>e.kind==="CASE_CREATED"&&e.entityId===c.id))issues.push("Case creation event missing: "+c.id);
+ for(const c of cases)if(c&&!events.some(e=>e?.kind==="CASE_CREATED"&&e.entityId===c.id))issues.push("Case creation event missing: "+c.id);
  for(const e of evidence){
+  if(!e)continue;
   if(!caseMap.has(e.caseId))issues.push("Evidence references missing case: "+e.id);
   if(!(e.bytes instanceof ArrayBuffer)&&!ArrayBuffer.isView(e.bytes))issues.push("Evidence bytes invalid: "+e.id);
-  const n=e.bytes.byteLength;if(e.size!==n)issues.push("Evidence size mismatch: "+e.fileName);
-  if(await hash(e.bytes)!==e.sha256)issues.push("Evidence digest mismatch: "+e.fileName);
-  if(!events.some(x=>x.kind==="EVIDENCE_ADDED"&&x.entityId===e.id))issues.push("Evidence event missing: "+e.id);
+  else {const n=e.bytes.byteLength;if(e.size!==n)issues.push("Evidence size mismatch: "+e.fileName);if(await hash(e.bytes)!==e.sha256)issues.push("Evidence digest mismatch: "+e.fileName);}
+  if(!events.some(x=>x?.kind==="EVIDENCE_ADDED"&&x.entityId===e.id))issues.push("Evidence event missing: "+e.id);
  }
  for(const r of records){
+  if(!r)continue;
   if(!caseMap.has(r.caseId))issues.push("Record references missing case: "+r.id);
+  const allowed=["observation","claim","conclusion","hypothesis","ai_evaluation"];
+  if(!allowed.includes(r.type))issues.push("Unsupported record type: "+r.id);
   if(!Array.isArray(r.evidenceIds))issues.push("Record evidence links malformed: "+r.id);
-  else for(const eid of r.evidenceIds)if(!evMap.has(eid))issues.push("Record references missing evidence: "+eid);
+  else {
+   if(new Set(r.evidenceIds).size!==r.evidenceIds.length)issues.push("Duplicate evidence links: "+r.id);
+   for(const eid of r.evidenceIds){const linked=evMap.get(eid);if(!linked)issues.push("Record references missing evidence: "+eid);else if(linked.caseId!==r.caseId)issues.push("Record links evidence from another case: "+r.id);}
+  }
   if(r.type==="conclusion"&&(!r.evidenceIds||!r.evidenceIds.length))issues.push("Conclusion has no supporting evidence: "+r.title);
-  if(!events.some(x=>x.entityId===r.id&&x.kind===String(r.type).toUpperCase()+"_RECORDED"))issues.push("Record event missing: "+r.id);
+  if(r.type==="ai_evaluation"&&(!r.meta||typeof r.meta.provider!=="string"||!/[0-9]/.test(r.meta.provider)||!String(r.meta.prompt||"").trim()||!String(r.meta.conditions||"").trim()))issues.push("AI evaluation trace is incomplete: "+r.id);
+  if(!events.some(x=>x?.entityId===r.id&&x.kind===String(r.type).toUpperCase()+"_RECORDED"))issues.push("Record event missing: "+r.id);
  }
- if(checkpoint){
-  if(checkpoint.seq!==events.length||checkpoint.count!==events.length||checkpoint.eventHash!==(events.length?events[events.length-1].eventHash:ZERO))issues.push("Event history does not match the stored head checkpoint (possible truncation or uncheckpointed append).");
- } else issues.push("Integrity head checkpoint is missing.");
+ if(!checkpoint||!Number.isSafeInteger(checkpoint.seq)||!Number.isSafeInteger(checkpoint.count)||typeof checkpoint.eventHash!=="string"||checkpoint.seq!==events.length||checkpoint.count!==events.length||checkpoint.eventHash!==(events.length?events[events.length-1]?.eventHash:ZERO))issues.push("Event history does not match the stored head checkpoint (possible truncation or uncheckpointed append).");
  return {ok:issues.length===0,issues:[...new Set(issues)]};
 };
 localVerify=async function(){
@@ -219,15 +243,15 @@ render=async function(){
  await priorRender();
  if(!activeCase)return;
  const ef=$("evidenceForm"),rf=$("recordForm");
- if(ef&&!ef.dataset?.chronosGuard){
+ if(ef&&!ef.__chronosGuard){
   let busy=false;const original=ef.onsubmit;
   ef.onsubmit=async ev=>{if(busy){ev.preventDefault();return;}busy=true;const b=ef.querySelector("button");if(b)b.disabled=true;try{await original(ev);}finally{busy=false;if(b)b.disabled=false;}};
-  if(ef.dataset)ef.dataset.chronosGuard="1";
+  ef.__chronosGuard=true;
  }
- if(rf&&!rf.dataset?.chronosGuard){
-  const original=rf.onsubmit;
-  rf.onsubmit=async ev=>{if($("recordType").value==="conclusion"&&(!$("recordEvidence").selectedOptions||!$("recordEvidence").selectedOptions.length)){ev.preventDefault();status("A conclusion must link at least one supporting evidence item.","bad");return;}await original(ev);};
-  if(rf.dataset)rf.dataset.chronosGuard="1";
+ if(rf&&!rf.__chronosGuard){
+  let busy=false;const original=rf.onsubmit;
+  rf.onsubmit=async ev=>{if(busy){ev.preventDefault();return;}if($("recordType").value==="conclusion"&&(!$("recordEvidence").selectedOptions||!$("recordEvidence").selectedOptions.length)){ev.preventDefault();status("A conclusion must link at least one supporting evidence item.","bad");return;}busy=true;const b=rf.querySelector("button");if(b)b.disabled=true;try{await original(ev);}finally{busy=false;if(b)b.disabled=false;}};
+  rf.__chronosGuard=true;
  }
  const ai=await all("records");
  const conditions=ai.filter(r=>r.type==="ai_evaluation").map(r=>"<div class='muted'>Conditions: "+esc(r.meta?.conditions||"Not recorded")+"</div>").join("");
@@ -249,12 +273,13 @@ $("packageBtn").onclick=async()=>{
  try{
   const f=$("packageFile").files[0];if(!f)throw Error("Choose a package JSON file.");
   const p=JSON.parse(await f.text());
-  if(!p||typeof p!=="object"||Array.isArray(p)||p.format!=="CHRONOS-CASE-PACKAGE"||p.version!==2||p.hashAlgorithm!=="SHA-256"||p.eventEncoding!=="CHRONOS-EVENT-TUPLE-v2-JSON"||!Array.isArray(p.cases)||!Array.isArray(p.evidence)||!Array.isArray(p.records)||!Array.isArray(p.events)||!p.checkpoint)throw Error("Unsupported or malformed CHRONOS package.");
+  if(!p||typeof p!=="object"||Array.isArray(p)||p.format!=="CHRONOS-CASE-PACKAGE"||p.version!==2||p.hashAlgorithm!=="SHA-256"||p.eventEncoding!=="CHRONOS-EVENT-TUPLE-v2-JSON"||!Array.isArray(p.cases)||!Array.isArray(p.evidence)||!Array.isArray(p.records)||!Array.isArray(p.events)||!p.checkpoint||typeof p.createdAt!=="string")throw Error("Unsupported or malformed CHRONOS package.");
   const ids=[...p.cases,...p.evidence,...p.records].map(x=>x&&x.id);
   if(ids.some(x=>typeof x!=="string"||!x)||new Set(ids).size!==ids.length)throw Error("Duplicate or missing entity IDs.");
   for(const x of p.evidence){
-   if(!x||typeof x.bytesBase64!=="string"||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(x.bytesBase64))throw Error("Invalid or missing evidence base64.");
-   const bytes=unb64(x.bytesBase64);if(bytes.byteLength!==x.size)throw Error("Evidence size does not match bytes.");x.bytes=bytes;delete x.bytesBase64;
+   if(!x||typeof x!=="object"||typeof x.bytesBase64!=="string"||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(x.bytesBase64))throw Error("Invalid or missing evidence base64.");
+   if(!Number.isSafeInteger(x.size)||x.size<0||x.size>25*1024*1024)throw Error("Evidence size is outside the supported range.");
+   const bytes=unb64(x.bytesBase64);if(bytes.byteLength!==x.size||b64(bytes)!==x.bytesBase64)throw Error("Evidence size or base64 encoding is invalid.");x.bytes=bytes;delete x.bytesBase64;
   }
   const v=await verifyData(p.cases,p.evidence,p.records,p.events,p.checkpoint);
   status(v.ok?"PACKAGE VERIFIED — entity content, evidence bytes, exact event correspondence and checkpoint are consistent.":"PACKAGE VERIFICATION FAILED\n"+v.issues.join("\n"),v.ok?"good":"bad");

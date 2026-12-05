@@ -1,9 +1,9 @@
 name: CHRONOS integrity and anchor tests
 on:
   push:
-    branches: [fix/integrity-hardening-2026-12-03]
+    branches: [fix/integrity-hardening-2026-12-03, feat/chronos-intelligence-engine-v1]
   pull_request:
-    branches: [product-mvp-main]
+    branches: [product-mvp-main, fix/integrity-hardening-2026-12-03]
 jobs:
   integrity:
     runs-on: ubuntu-latest
@@ -14,6 +14,8 @@ jobs:
           node-version: 22
       - run: npm install --no-save fake-indexeddb@6.2.8
       - run: node tests/integrity-smoke.cjs
+      - name: Run CHRONOS intelligence engine tests
+        run: node --test tests/intelligence-engine.test.cjs
       - name: Run original 36-case regression harness
         run: node tests/legacy-harness.js app/index.html && node -e "const r=require('./results.json'); console.log('Legacy harness:',r.pass,'passed,',r.fail,'failed,',r.blocked,'blocked'); if(r.fail || r.blocked || r.total!==36) process.exit(1)"
       - uses: actions/upload-artifact@v4

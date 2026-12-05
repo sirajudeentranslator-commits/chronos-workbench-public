@@ -52,6 +52,7 @@
       id: typeof claim.id==="string" && claim.id ? claim.id : "reasoned-claim-"+(index+1),
       sourceId:claim.sourceId,
       sourceOffset:Number.isSafeInteger(claim.sourceOffset)&&claim.sourceOffset>=0?claim.sourceOffset:null,
+      sourceLocation:claim.sourceLocation&&typeof claim.sourceLocation==="object"?claim.sourceLocation:null,
       text,
       entities:entitiesFor(claim),
       dates:dateMentions(text),

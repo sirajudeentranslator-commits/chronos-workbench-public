@@ -75,6 +75,7 @@ footer{max-width:1120px;margin:auto;padding:0 20px 30px;color:var(--muted);font-
 
 </main>
 <footer>CHRONOS product build · No analytics · No external libraries · SHA-256 via Web Crypto · Network access only when an independent anchor is configured</footer>
+<script src="./chronos-document-extract.js"></script>
 <script src="./chronos-reasoning.js"></script>
 <script src="./chronos-engine.js"></script>
 <script>
@@ -126,31 +127,50 @@ async function render(){const cases=await all("cases");$("caseList").innerHTML=c
    const byId=new Map(ev.map(x=>[x.id,x])),documents=[],skipped=[];
    for(const evidenceId of selected){
     const item=byId.get(evidenceId);if(!item)continue;
-    const ext=(item.fileName.split(".").pop()||"").toLowerCase();
-    const textual=/^(text\/|application\/(json|xml))/.test(item.mediaType)||["txt","md","csv","json","xml","html","htm"].includes(ext);
-    if(!textual){skipped.push(item.fileName+" (binary or unsupported format)");continue;}
-    if(item.size>2*1024*1024){skipped.push(item.fileName+" (over 2 MiB analysis limit)");continue;}
-    let text;
-    try{text=new TextDecoder("utf-8",{fatal:true}).decode(item.bytes);}catch{skipped.push(item.fileName+" (not valid UTF-8 text)");continue;}
-    documents.push({id:item.id,label:item.fileName,text});
+        try{
+     const extracted=await window.ChronosDocumentExtract.extract({fileName:item.fileName,mediaType:item.mediaType,bytes:item.bytes});
+     documents.push({id:item.id,label:item.fileName,text:extracted.text,format:extracted.format,segments:extracted.segments,extractionWarnings:extracted.warnings});
+    }catch(extractionError){skipped.push(item.fileName+" ("+extractionError.message+")");}
    }
    if(!documents.length)throw Error("No selected evidence contained supported UTF-8 text. "+skipped.join("; "));
    const result=window.ChronosEngine.analyze(documents);
-   const reasoning=window.ChronosReasoning.build(result.claims.map(x=>({id:x.id,sourceId:x.sourceId,text:x.text,entities:x.entities})));
+   const documentById=new Map(documents.map(x=>[x.id,x]));
+   const reasoning=window.ChronosReasoning.build(result.claims.map(x=>{
+    const doc=documentById.get(x.sourceId),segment=(doc?.segments||[]).find(seg=>x.sourceOffset>=seg.start&&x.sourceOffset<seg.end);
+    const sourceLocation=segment?(segment.pageNumber?{pageNumber:segment.pageNumber}:segment.paragraphIndex?{paragraphIndex:segment.paragraphIndex}:{kind:segment.kind||"document"}):null;
+    return {id:x.id,sourceId:x.sourceId,text:x.text,entities:x.entities,sourceOffset:x.sourceOffset,sourceLocation};
+   }));
    const claimMap=new Map(result.claims.map(x=>[x.id,x]));
-   const claimHtml=result.claims.slice(0,80).map(x=>"<div class='record'><strong>"+esc(x.sourceLabel)+"</strong><p>"+esc(x.text)+"</p><div class='muted'>Entities: "+esc(x.entities.join(", ")||"None detected")+" · Dates: "+esc(x.dates.join(", ")||"None")+" · Numbers: "+esc(x.numbers.join(", ")||"None")+"</div></div>").join("");
+   const claimHtml=result.claims.slice(0,80).map((x,i)=>{
+    const node=reasoning.nodes.find(n=>n.id===x.id),loc=node?.sourceLocation;
+    const where=loc?.pageNumber?"PDF page "+loc.pageNumber:loc?.paragraphIndex?"DOCX paragraph "+loc.paragraphIndex:"Text offset "+(x.sourceOffset??"unknown");
+    return "<div class='record'><strong>"+esc(x.sourceLabel)+"</strong><p>"+esc(x.text)+"</p><div class='muted'>Location: "+esc(where)+" · Entities: "+esc(x.entities.join(", ")||"None detected")+" · Dates: "+esc(x.dates.join(", ")||"None")+" · Numbers: "+esc(x.numbers.join(", ")||"None")+"</div><div class='grid2'><div><label>Human decision</label><select class='claim-review-decision' data-index='"+i+"'><option value='accepted'>Accept candidate</option><option value='rejected'>Reject candidate</option><option value='amended'>Amend candidate</option></select></div><div><label>Amended wording (only for Amend)</label><input class='claim-review-amend' data-index='"+i+"' placeholder='Corrected claim wording'></div></div><button type='button' class='claim-review-save' data-index='"+i+"'>Save review decision</button></div>";
+   }).join("");
    const conflictHtml=result.contradictions.map(x=>{const a=claimMap.get(x.claimIds[0]),b=claimMap.get(x.claimIds[1]);return "<div class='record'><span class='pill'>POSSIBLE "+esc(x.type.toUpperCase())+"</span><p>"+esc(a?.sourceLabel||"Source A")+": "+esc(a?.text||"")+"</p><p>"+esc(b?.sourceLabel||"Source B")+": "+esc(b?.text||"")+"</p><div class='muted'>"+esc(x.explanation)+" · lexical similarity "+x.similarity+"</div></div>";}).join("");
    const corroborationHtml=result.corroborations.map(x=>{const a=claimMap.get(x.claimIds[0]),b=claimMap.get(x.claimIds[1]);return "<div class='record'><span class='pill'>CORROBORATION CANDIDATE</span><p>"+esc(a?.sourceLabel||"Source A")+": "+esc(a?.text||"")+"</p><p>"+esc(b?.sourceLabel||"Source B")+": "+esc(b?.text||"")+"</p><div class='muted'>"+esc(x.explanation)+"</div></div>";}).join("");
    const graphHtml=reasoning.edges.map(edge=>{const a=claimMap.get(edge.from),b=claimMap.get(edge.to);return "<div class='record'><span class='pill'>"+esc(edge.type.replace("_"," ").toUpperCase())+"</span><p>"+esc(a?.sourceLabel||"Source A")+": "+esc(a?.text||"")+"</p><p>"+esc(b?.sourceLabel||"Source B")+": "+esc(b?.text||"")+"</p><div class='muted'>Shared entities: "+esc(edge.sharedEntities.join(", ")||"None")+" · Reasons: "+esc(edge.conflictReasons.join(", ")||"Related wording")+" · lexical overlap "+edge.lexicalOverlap+"</div></div>";}).join("");
    const timelineHtml=reasoning.timeline.map(event=>"<div class='record'><strong>"+esc(event.date)+"</strong><p>"+esc(event.claimText)+"</p><div class='muted'>Source: "+esc(event.sourceId)+" · Claim: "+esc(event.claimId)+" · Date text: "+esc(event.dateText)+"</div></div>").join("");
    const summary="Analyzed "+result.summary.sourceCount+" source(s): "+result.summary.candidateClaimCount+" candidate claims, "+result.summary.possibleContradictionCount+" possible contradictions and "+result.summary.possibleCorroborationCount+" corroboration candidates. All findings require human review.";
    $("engineResults").className="";
-   $("engineResults").innerHTML="<div class='notice'>"+esc(summary)+"</div>"+(skipped.length?"<p class='muted'>Skipped: "+esc(skipped.join("; "))+"</p>":"")+"<h3>Possible contradictions</h3>"+(conflictHtml||"<div class='empty'>No possible contradictions detected by these heuristics.</div>")+"<h3>Corroboration candidates</h3>"+(corroborationHtml||"<div class='empty'>No corroboration candidates detected.</div>")+"<h3>Evidence relationship graph</h3>"+(graphHtml||"<div class='empty'>No cross-source relationships detected.</div>")+"<h3>Timeline</h3>"+(timelineHtml||"<div class='empty'>No explicit full dates detected.</div>")+"<h3>Extracted candidate claims</h3>"+(claimHtml||"<div class='empty'>No candidate claims extracted.</div>")+"<p class='muted'>"+esc(result.limitations.join(" "))+"</p>";
+   $("engineResults").innerHTML="<div class='notice'>"+esc(summary)+"</div>"+(skipped.length?"<p class='muted'>Skipped: "+esc(skipped.join("; "))+"</p>":"")+"<h3>Possible contradictions</h3>"+(conflictHtml||"<div class='empty'>No possible contradictions detected by these heuristics.</div>")+"<h3>Corroboration candidates</h3>"+(corroborationHtml||"<div class='empty'>No corroboration candidates detected.</div>")+"<h3>Evidence relationship graph</h3>"+(graphHtml||"<div class='empty'>No cross-source relationships detected.</div>")+"<h3>Timeline</h3>"+(timelineHtml||"<div class='empty'>No explicit full dates detected.</div>")+"<h3>Extracted candidate claims and human review</h3><label for='reviewerName'>Reviewer name or role</label><input id='reviewerName' maxlength='120' placeholder='Enter reviewer identity or role'>"+(claimHtml||"<div class='empty'>No candidate claims extracted.</div>")+"<p class='muted'>"+esc(result.limitations.join(" "))+"</p>"+documents.map(d=>d.extractionWarnings?.length?"<p class='muted'>"+esc(d.label+": "+d.extractionWarnings.join(" "))+"</p>":"").join("");
    await addRecord("analysis","Intelligence analysis — "+documents.length+" source(s)",summary,documents.map(x=>x.id),c.id,{engineVersion:result.engineVersion,analysis:result,reasoning});
    status("Intelligence analysis completed and saved as a traceable case record. All machine-generated findings require human review.","good");
    const findingsHtml=$("engineResults").innerHTML;
    await render();
-   const saved=$("engineResults");if(saved)saved.innerHTML=findingsHtml;
+   const saved=$("engineResults");if(saved){
+    saved.innerHTML=findingsHtml;
+    saved.querySelectorAll(".claim-review-save").forEach(btn=>btn.onclick=async()=>{
+     const index=Number(btn.dataset.index),claim=result.claims[index],decision=saved.querySelector(".claim-review-decision[data-index='"+index+"']").value;
+     const reviewer=saved.querySelector("#reviewerName")?.value.trim()||"";
+     const amended=saved.querySelector(".claim-review-amend[data-index='"+index+"']").value;
+     try{
+      const review=window.ChronosReasoning.reviewClaim(claim,decision,reviewer,amended);
+      await addRecord("observation","Human review — "+claim.id,JSON.stringify(review),[claim.sourceId],c.id,{reviewDecision:review,sourceClaimId:claim.id,engineVersion:reasoning.engineVersion});
+      btn.disabled=true;btn.textContent="Decision saved";
+      status("Human review decision saved as an immutable, evidence-linked record. Original source evidence was not changed.","good");
+     }catch(reviewError){status("Review decision not saved: "+reviewError.message,"bad");}
+    });
+   }
   }catch(error){$("engineResults").textContent="Analysis failed: "+error.message;status("Intelligence analysis failed: "+error.message,"bad");}
   finally{button.disabled=false;}
  };

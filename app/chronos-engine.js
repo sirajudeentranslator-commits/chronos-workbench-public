@@ -82,7 +82,7 @@
     if (totalChars > maxChars) throw new Error("Combined extracted text exceeds the analysis limit of " + maxChars + " characters.");
     const claims = [];
     for (const doc of normalized) {
-      const rawSentences = doc.text.match(/[^.!?\\n]+(?:[.!?]+|$)/g) || [];
+      const rawSentences = doc.text.match(/[^.!?\n]+(?:[.!?]+|$)/g) || [];
       let cursor = 0;
       for (const rawSentence of rawSentences) {
         const sentence = rawSentence.trim();

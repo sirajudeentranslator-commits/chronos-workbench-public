@@ -55,6 +55,7 @@
   if(!result.text.trim())throw Error("DOCX contains no extractable paragraph text.");
   return {format:"docx",text:result.text,segments:result.segments,warnings:["Paragraph locations refer to extracted Word paragraphs, not printed page positions. Tables, headers, footers, comments and tracked-change semantics are not yet included."],extractionVersion:VERSION};
  }
+ function latin1(bytes){let out="";for(let i=0;i<bytes.length;i+=8192)out+=String.fromCharCode(...bytes.subarray(i,Math.min(i+8192,bytes.length)));return out;}
  function pdfString(raw){
   let out="";
   for(let i=0;i<raw.length;i++){
@@ -89,7 +90,7 @@
   return out.join(" ").replace(/[ \t]+/g," ").trim();
  }
  async function extractPdf(bytes){
-  const raw=new TextDecoder("windows-1252").decode(bytes);
+  const raw=latin1(bytes);
   if(!raw.startsWith("%PDF-"))throw Error("File does not have a PDF header.");
   if(/\/Encrypt\b/.test(raw))throw Error("Encrypted PDFs are not supported. Provide an authorized unencrypted copy.");
   const objects=new Map(),objRe=/(\d+)\s+\d+\s+obj\b([\s\S]*?)endobj/g;let m;
@@ -97,7 +98,7 @@
   const streams=new Map();
   for(const [id,body] of objects){
    const sm=/<<(?:[\s\S]*?)>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/.exec(body);if(!sm)continue;
-   let data=new TextEncoder().encode(sm[1]);
+   let data=Uint8Array.from(sm[1],c=>c.charCodeAt(0)&255);
    if(/\/FlateDecode\b/.test(body)){try{data=await inflate(data,"deflate");}catch{continue;}}
    else if(/\/(?:LZWDecode|DCTDecode|JPXDecode|CCITTFaxDecode)\b/.test(body))continue;
    streams.set(id,new TextDecoder("windows-1252").decode(data));

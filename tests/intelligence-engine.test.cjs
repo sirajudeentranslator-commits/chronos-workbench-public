@@ -57,3 +57,11 @@ test("rejects missing sources, empty text, duplicate IDs and oversized input", (
   assert.throws(() => Engine.analyze([{id:"ev-a",text:"A sufficiently long sentence exists here."},{id:"ev-a",text:"Another sufficiently long sentence exists here."}]), /duplicate/i);
   assert.throws(() => Engine.analyze([{id:"ev-a",text:"x".repeat(40)}], {maxCharacters:10}), /exceeds/);
 });
+
+
+test("extracted candidate claims retain stable source character offsets",()=>{
+ const r=Engine.analyze([{id:"ev-offset",label:"offset.txt",text:"Introductory evidence statement with enough words. Second evidence statement also contains enough words."}]);
+ assert.equal(r.claims.length,2);
+ assert.equal(r.claims[0].sourceOffset,0);
+ assert.ok(r.claims[1].sourceOffset>r.claims[0].sourceOffset);
+});

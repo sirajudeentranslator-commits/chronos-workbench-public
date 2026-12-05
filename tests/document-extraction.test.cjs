@@ -46,10 +46,10 @@ test("extracts DEFLATE-compressed DOCX document parts",async()=>{
  assert.match(r.text,/Compressed Word evidence paragraph/);
 });
 test("extracts FlateDecode-compressed PDF page content",async()=>{
- const content=Buffer.from("BT (Flate compressed PDF evidence.) Tj ET\\n");
+ const content=Buffer.from("BT (Flate compressed PDF evidence.) Tj ET\n");
  const packed=zlib.deflateSync(content);
- const prefix=Buffer.from("%PDF-1.4\\n1 0 obj << /Type /Page /Contents 2 0 R >> endobj\\n2 0 obj << /Length "+packed.length+" /Filter /FlateDecode >> stream\\n","latin1");
- const suffix=Buffer.from("\\nendstream endobj\\n%%EOF","latin1");
+ const prefix=Buffer.from("%PDF-1.4\n1 0 obj << /Type /Page /Contents 2 0 R >> endobj\n2 0 obj << /Length "+packed.length+" /Filter /FlateDecode >> stream\n","latin1");
+ const suffix=Buffer.from("\nendstream endobj\n%%EOF","latin1");
  const r=await E.extractPdf(new Uint8Array(Buffer.concat([prefix,packed,suffix])));
  assert.match(r.text,/Flate compressed PDF evidence/);
 });

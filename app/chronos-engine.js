@@ -69,7 +69,10 @@
     if (!Array.isArray(documents) || documents.length === 0) throw new Error("Provide at least one evidence document.");
     if (documents.length > maxDocs) throw new Error("Document count exceeds the analysis limit of " + maxDocs + ".");
     let totalChars = 0;
+    const seenIds = new Set();
     const normalized = documents.map((d, i) => {
+      if (seenIds.has(d.id)) throw new Error("Duplicate evidence source ID: " + d.id);
+      seenIds.add(d.id);
       if (!d || typeof d !== "object" || typeof d.id !== "string" || !d.id.trim()) throw new Error("Each source requires a stable evidence ID.");
       const text = cleanText(d.text);
       if (!text) throw new Error("Evidence source " + d.id + " contains no readable text.");

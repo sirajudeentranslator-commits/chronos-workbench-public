@@ -18,6 +18,8 @@ jobs:
         run: node --test tests/intelligence-engine.test.cjs
       - name: Run CHRONOS evidence graph and timeline tests
         run: node --test tests/reasoning-engine.test.cjs
+      - name: Run CHRONOS PDF and DOCX extraction tests
+        run: node --test tests/document-extraction.test.cjs
       - name: Run original 36-case regression harness
         run: node tests/legacy-harness.js app/index.html && node -e "const r=require('./results.json'); console.log('Legacy harness:',r.pass,'passed,',r.fail,'failed,',r.blocked,'blocked'); if(r.fail || r.blocked || r.total!==36) process.exit(1)"
       - uses: actions/upload-artifact@v4

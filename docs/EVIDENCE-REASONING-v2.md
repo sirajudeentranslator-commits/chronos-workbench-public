@@ -19,7 +19,7 @@ This is not semantic AI, causal inference, source authentication or proof of cor
 
 ## Integration contract
 
-The module consumes claim objects from the existing v1 extraction layer. Its graph and timeline are a separate, testable output; this milestone does not yet replace the v1 case-workspace UI or persist reviewer decisions in IndexedDB. UI integration and durable review-ledger persistence remain the next implementation task.
+The module consumes claim objects from the existing v1 extraction layer and is now invoked by the case-workspace analysis flow. The UI displays cross-source relationship edges and an explicit-date timeline alongside v1 findings. The combined v1 extraction result and v2 reasoning result are saved together in the provenance-linked analysis record. Reviewer decisions are currently exposed as an immutable API record; durable reviewer-decision persistence and a dedicated accept/reject/amend interface remain outstanding.
 
 ## Document extraction status
 

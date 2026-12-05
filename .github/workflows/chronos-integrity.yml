@@ -18,6 +18,8 @@ jobs:
         run: node --test tests/intelligence-engine.test.cjs
       - name: Run CHRONOS evidence graph and timeline tests
         run: node --test tests/reasoning-engine.test.cjs
+      - name: Run CHRONOS structured hypothesis assessment tests
+        run: node --test tests/investigation-engine.test.cjs
       - name: Run CHRONOS PDF and DOCX extraction tests
         run: node --test tests/document-extraction.test.cjs
       - name: Run original 36-case regression harness

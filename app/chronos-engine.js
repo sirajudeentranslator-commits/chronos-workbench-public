@@ -6,7 +6,7 @@
   "use strict";
   const VERSION = "1.0.0";
   const NEGATIONS = new Set(["not", "never", "no", "neither", "without", "denies", "denied", "false"]);
-  const STOP = new Set(["the","a","an","and","or","but","of","to","in","on","at","for","from","by","with","as","is","are","was","were","be","been","being","it","this","that","these","those","he","she","they","we","i","you","said","says","reported","according"]);
+  const STOP = new Set(["the","a","an","and","or","but","of","to","in","on","at","for","from","by","with","as","is","are","was","were","be","been","being","it","this","that","these","those","he","she","they","we","i","you","did","do","does","has","have","had","can","could","will","would","should","said","says","reported","according"]);
   const WORD = /[a-z0-9]+(?:['’-][a-z0-9]+)*/gi;
 
   function cleanText(value) {

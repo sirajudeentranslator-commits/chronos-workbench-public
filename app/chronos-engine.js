@@ -82,11 +82,19 @@
     if (totalChars > maxChars) throw new Error("Combined extracted text exceeds the analysis limit of " + maxChars + " characters.");
     const claims = [];
     for (const doc of normalized) {
-      for (const sentence of splitSentences(doc.text)) {
+      const rawSentences = doc.text.match(/[^.!?\\n]+(?:[.!?]+|$)/g) || [];
+      let cursor = 0;
+      for (const rawSentence of rawSentences) {
+        const sentence = rawSentence.trim();
+        const leading = rawSentence.length - rawSentence.trimStart().length;
+        const sourceOffset = cursor + leading;
+        cursor += rawSentence.length;
+        if (sentence.length < 18) continue;
         claims.push({
           id: "claim-" + (claims.length + 1),
           sourceId: doc.id,
           sourceLabel: doc.label,
+          sourceOffset,
           text: sentence,
           polarity: polarity(sentence),
           entities: extractEntities(sentence),

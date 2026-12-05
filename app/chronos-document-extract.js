@@ -103,14 +103,24 @@
    else if(/\/(?:LZWDecode|DCTDecode|JPXDecode|CCITTFaxDecode)\b/.test(body))continue;
    streams.set(id,new TextDecoder("windows-1252").decode(data));
   }
+  const pageIds=[],visited=new Set();
+  const catalog=[...objects.entries()].find(([,body])=>/\/Type\s*\/Catalog\b/.test(body));
+  function walkPages(id){
+   if(visited.has(id))return;visited.add(id);
+   const body=objects.get(id)||"";
+   if(/\/Type\s*\/Page\b/.test(body)&&!/\/Type\s*\/Pages\b/.test(body)){pageIds.push(id);return;}
+   const kids=/\/Kids\s*\[([\s\S]*?)\]/.exec(body);
+   if(kids)for(const ref of kids[1].matchAll(/(\d+)\s+\d+\s+R/g))walkPages(Number(ref[1]));
+  }
+  if(catalog){const rootRef=/\/Pages\s+(\d+)\s+\d+\s+R/.exec(catalog[1]);if(rootRef)walkPages(Number(rootRef[1]));}
+  if(!pageIds.length)for(const [id,body] of objects)if(/\/Type\s*\/Page\b/.test(body)&&!/\/Type\s*\/Pages\b/.test(body))pageIds.push(id);
   const pages=[];
-  for(const [id,body] of objects){
-   if(!/\/Type\s*\/Page\b/.test(body)||/\/Type\s*\/Pages\b/.test(body))continue;
-   const refs=[];const arr=/\/Contents\s*\[([\s\S]*?)\]/.exec(body);
+  for(const id of pageIds){
+   const body=objects.get(id)||"",refs=[];const arr=/\/Contents\s*\[([\s\S]*?)\]/.exec(body);
    if(arr){for(const r of arr[1].matchAll(/(\d+)\s+\d+\s+R/g))refs.push(Number(r[1]));}
    else {const one=/\/Contents\s+(\d+)\s+\d+\s+R/.exec(body);if(one)refs.push(Number(one[1]));}
    const pageText=refs.map(x=>textOperators(streams.get(x)||"")).filter(Boolean).join("\n").trim();
-   if(pageText)pages.push({pageNumber:pages.length+1,pageObjectId:id,text:pageText});
+   if(pageText)pages.push({pageNumber:pageIds.indexOf(id)+1,pageObjectId:id,text:pageText});
   }
   if(!pages.length)throw Error("No extractable text was found. This may be a scanned/image-only PDF, a PDF using compressed object streams, or a font encoding this basic extractor cannot decode.");
   let text="",segments=[];

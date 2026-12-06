@@ -1,0 +1,30 @@
+name: CHRONOS Red Tool tests
+
+on:
+  push:
+    branches:
+      - main
+      - feat/chronos-intelligence-engine-v1
+    paths:
+      - "app/chronos-red-tool.js"
+      - "tests/red-tool.test.cjs"
+      - ".github/workflows/red-tool.yml"
+  pull_request:
+    paths:
+      - "app/chronos-red-tool.js"
+      - "tests/red-tool.test.cjs"
+      - ".github/workflows/red-tool.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  red-tool:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Red Tool tests
+        run: node --test tests/red-tool.test.cjs

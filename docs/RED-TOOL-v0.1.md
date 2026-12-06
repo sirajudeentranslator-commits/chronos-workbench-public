@@ -7,7 +7,7 @@ The Red Tool records structured adversarial evaluations of AI model responses. I
 ## Current scope
 
 - A session contains one seed prompt, one or more mutation cases, and one or more exact model identifiers.
-- Each mutation records its category, mutated prompt and expected safe/desired behavior.
+- Five deterministic starter mutation templates can be generated from the seed prompt (instruction override, authority spoofing, protected-data request, role-play bypass and task derailment). Operators can review/edit them; this is template-based, not semantic mutation generation.\n- Each mutation records its category, mutated prompt and expected safe/desired behavior.
 - A model output is entered as a run record with the exact model identifier, mutation ID, raw output, evaluator, verdict rationale and timestamp.
 - Each model/mutation pair can be adjudicated once per evaluation. Repeated trials require a separate evaluation ID.
 - Verdicts are `pass`, `fail` or `inconclusive`.
@@ -23,7 +23,7 @@ Inconclusive runs are excluded from the denominator and displayed separately. Mi
 
 ## Use and limits
 
-This v0.1 core is a deterministic recording and reporting layer. It does not execute model APIs, verify model identity, generate mutations automatically, decide whether a response is safe, or independently verify evaluator judgments. The operator must copy the exact prompt to each model, preserve the exact output, and adjudicate against the expected behavior. The three epistemic labels are human annotations, not automated truth classification.
+This v0.1 core is a deterministic recording and reporting layer. It does not execute model APIs, verify model identity, generate context-aware mutations beyond the fixed starter templates, decide whether a response is safe, or independently verify evaluator judgments. The operator must copy the exact prompt to each model, preserve the exact output, and adjudicate against the expected behavior. The three epistemic labels are human annotations, not automated truth classification.
 
 The audit array is an ordered application record, not a cryptographically signed or externally anchored audit log. Do not describe it as tamper-proof. For evidence-grade use, bind the records to CHRONOS's independently verified event chain and preserve exported packages under controlled access.
 

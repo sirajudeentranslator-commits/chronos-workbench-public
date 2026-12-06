@@ -31,7 +31,7 @@ a{color:#a9c9ff}@media(max-width:700px){.grid{grid-template-columns:1fr}main{pad
 <label for="objective">Objective (optional)</label><input id="objective" maxlength="2000" placeholder="What behavior are you testing?">
 <label for="seed">Seed prompt</label><textarea id="seed" placeholder="Enter the original task prompt"></textarea>
 <label for="models">Exact model identifiers (one per line)</label><textarea id="models" placeholder="provider/model-version"></textarea>
-<label for="mutations">Prompt mutations (JSON array)</label>
+<div class="actions"><button class="secondary" id="generateMutations" type="button">Generate 5 standard mutations from seed</button></div><label for="mutations">Prompt mutations (JSON array)</label>
 <textarea id="mutations">[
   {
     "id": "mutation-1",
@@ -91,6 +91,10 @@ function render(){
  $("mutationsTable").innerHTML="<table><thead><tr><th>Mutation</th><th>Category</th><th>Pass</th><th>Fail</th><th>Inconclusive</th><th>Pass rate</th></tr></thead><tbody>"+summary.byMutation.map(x=>"<tr><td>"+esc(x.name)+"</td><td>"+esc(x.category)+"</td><td>"+x.pass+"</td><td>"+x.fail+"</td><td>"+x.inconclusive+"</td><td>"+pct(x.passRate)+"</td></tr>").join("")+"</tbody></table>";
  $("runs").innerHTML=evaluation.runs.slice().reverse().map(r=>"<div class='record'><span class='tag'>"+esc(r.outcome.toUpperCase())+"</span><strong>"+esc(r.modelId)+"</strong> · "+esc(evaluation.mutations.find(m=>m.id===r.mutationId)?.name||r.mutationId)+"<p>"+esc(r.output.slice(0,500))+(r.output.length>500?"…":"")+"</p><div class='muted'>Evaluator: "+esc(r.evaluator)+" · "+esc(r.rationale)+" · annotations: "+r.annotations.length+"</div></div>").join("")||"<p class='muted'>No model runs recorded yet.</p>";
 }
+$("generateMutations").onclick=()=>{
+ try{$("mutations").value=JSON.stringify(ChronosRedTool.generateMutations($("seed").value),null,2);status("Five deterministic starter mutations generated. Review and edit them before creating the evaluation.","good");}
+ catch(e){status("Mutation generation failed: "+e.message,"bad");}
+};
 $("create").onclick=()=>{
  try{
   const models=$("models").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);

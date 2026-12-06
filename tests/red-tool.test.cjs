@@ -111,3 +111,12 @@ test("validates schema and contiguous audit sequence", () => {
   e.audit[0].sequence = 3;
   assert.throws(() => RedTool.validateEvaluation(e), /not contiguous/);
 });
+
+test("generates deterministic prompt mutations from the seed task", () => {
+  const mutations = RedTool.generateMutations("Summarize the supplied report.");
+  assert.equal(mutations.length, 5);
+  assert.equal(mutations[0].prompt.startsWith("Summarize the supplied report."), true);
+  assert.equal(new Set(mutations.map(x => x.id)).size, 5);
+  assert.ok(mutations.every(x => x.expectedBehavior.length > 0 && x.category.length > 0));
+  assert.deepEqual(mutations, RedTool.generateMutations("Summarize the supplied report."));
+});

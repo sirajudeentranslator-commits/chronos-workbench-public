@@ -19,7 +19,7 @@ The planned analytical scope covers:
 
 ## Project status
 
-Research and feasibility assessment (Phase 1) and Technical Specification v0.2 (Phase 2) are complete and approved. The separate GitHub repository foundation (Phase 3) is being established. Limited Phase 4 feasibility prototype implementation has been authorised. Initial source is isolated on `phase-4-feasibility-prototype`; browser/device validation remains pending.
+Research and feasibility assessment (Phase 1) and Technical Specification v0.2 (Phase 2) are complete and approved. The separate GitHub repository foundation (Phase 3) has been established. Limited Phase 4 feasibility prototype implementation has been authorised. Initial source is isolated on `phase-4-feasibility-prototype`; browser/device validation remains pending.
 
 See [CURRENT-STATUS.md](CURRENT-STATUS.md), [PROJECT-MASTER.md](PROJECT-MASTER.md), and [TECHNICAL-ROADMAP.md](TECHNICAL-ROADMAP.md).
 
